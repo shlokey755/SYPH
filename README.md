@@ -33,7 +33,7 @@
 | **Notifications** | Push alerts while the app is closed, per-chat mute and a global switch. |
 | **Profiles** | Tap the name at the top of a one-to-one chat for their avatar, name, @username, the email they shared in that chat, and the call history (audio and video, how each ended, day and time). |
 | **Location** | Hold the send button for a map popup: send a one-time pin, or share live location for 15 min, 1 h or 8 h, even while the app is closed. Free OpenStreetMap map. |
-| **Themes** | Six themes saved to your profile, and a colour wheel in the Me tab that recolours the accent over any theme. Sharp corners everywhere. |
+| **Themes** | Six themes saved to your profile, and a colour wheel in the Me tab that recolours the accent over any theme. Sharp squares by default; Silhouettes and Edges & angles in the Me tab let you reshape avatars, bubbles, buttons and more (circle, hexagon, pentagon or your own number of sides). |
 | **App icon** | The launcher icon follows your theme, or your colour wheel pick (6 theme icons and 12 colour icons). Long-press it for your three latest chats (Android). |
 | **Updates** | An Update button in the Me tab: it turns active when a new update arrives, downloads it inside the app, or opens the new APK. |
 | **Offline** | An offline banner, and messages you send are queued until you are back online. |

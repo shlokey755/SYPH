@@ -1,4 +1,5 @@
 import type { Timestamp } from 'firebase/firestore';
+import type { ShapeSettings } from './utils/shapeSettings';
 
 export type FirestoreTime = Timestamp | null | undefined;
 
@@ -12,6 +13,8 @@ export interface UserProfile {
   theme?: string;
   /** Hue (0 to 359) chosen on the colour wheel, `null` when the theme's own accent is used, missing on older accounts. */
   accentHue?: number | null;
+  /** Outlines chosen in the Me tab (Silhouettes, Edges & angles), `null` for the plain look, missing on accounts that never used them. */
+  shapes?: ShapeSettings | null;
   lastUsernameChange?: FirestoreTime | Date;
   createdAt: FirestoreTime | Date;
 }

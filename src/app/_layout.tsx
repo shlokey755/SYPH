@@ -5,6 +5,7 @@ import '../services/liveLocationTask';
 import { Stack, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { StatusBar } from 'react-native';
+import { ShapeProvider } from '../hooks/shapeContext';
 import { ThemeProvider, useTheme } from '../hooks/themeContext';
 import { ActiveCallProvider } from '../components/call/ActiveCallHost';
 import { ChatShortcutsBridge } from '../components/ChatShortcutsBridge';
@@ -60,23 +61,26 @@ function RootNav() {
   );
 }
 
-// Provider order matters: settings, conversations and incoming calls read the signed-in user; toasts read the theme; the
-// active call runs inside incoming calls (it marks the device busy) and above every screen (it outlives them).
+// Provider order matters: settings, conversations and incoming calls read the signed-in user; toasts read the theme and the
+// outlines (Me tab > Silhouettes); the active call runs inside incoming calls (it marks the device busy) and above every screen
+// (it outlives them).
 export default function RootLayout() {
   return (
     <AuthProvider>
       <ThemeProvider>
-        <ToastProvider>
-          <UserSettingsProvider>
-            <ConversationsProvider>
-              <IncomingCallsProvider>
-                <ActiveCallProvider>
-                  <RootNav />
-                </ActiveCallProvider>
-              </IncomingCallsProvider>
-            </ConversationsProvider>
-          </UserSettingsProvider>
-        </ToastProvider>
+        <ShapeProvider>
+          <ToastProvider>
+            <UserSettingsProvider>
+              <ConversationsProvider>
+                <IncomingCallsProvider>
+                  <ActiveCallProvider>
+                    <RootNav />
+                  </ActiveCallProvider>
+                </IncomingCallsProvider>
+              </ConversationsProvider>
+            </UserSettingsProvider>
+          </ToastProvider>
+        </ShapeProvider>
       </ThemeProvider>
     </AuthProvider>
   );
