@@ -18,6 +18,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
+import type { ShapeSettings } from '../utils/shapeSettings';
 import { PushMirror } from '../utils/push';
 
 const settingsRef = (uid: string) => doc(db, 'users', uid, 'private', 'settings');
@@ -93,6 +94,11 @@ export function saveTheme(uid: string, theme: string) {
 /** Saves the hue picked on the colour wheel, or `null` to use the theme's own accent colour. */
 export function saveAccentHue(uid: string, accentHue: number | null) {
   return setDoc(doc(db, 'users', uid), { accentHue }, { merge: true });
+}
+
+/** Saves the outlines chosen in the Me tab, or `null` for the plain look (every part a sharp square). */
+export function saveShapes(uid: string, shapes: ShapeSettings | null) {
+  return setDoc(doc(db, 'users', uid), { shapes }, { merge: true });
 }
 
 export function updateProfileFields(uid: string, fields: { displayName?: string }) {

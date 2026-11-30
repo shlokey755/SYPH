@@ -17,6 +17,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ShapedPressable } from '../components/shapes/Shaped';
 import { useTheme } from '../hooks/themeContext';
 import { markOnboardingSeen } from '../services/onboarding';
 
@@ -122,7 +123,8 @@ export default function Onboarding() {
         ))}
       </View>
 
-      <Pressable
+      <ShapedPressable
+        group="buttons"
         onPress={next}
         accessibilityRole="button"
         style={[styles.button, { backgroundColor: themeColors.accent }]}
@@ -130,7 +132,7 @@ export default function Onboarding() {
         <Text style={[styles.buttonText, { color: themeColors.buttonText }]}>
           {isLast ? 'Get started' : 'Next'}
         </Text>
-      </Pressable>
+      </ShapedPressable>
     </View>
   );
 }

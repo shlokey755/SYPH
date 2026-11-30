@@ -895,11 +895,64 @@ Code: `utils/linkify.ts` (finds the links, no imports), `components/chat/LinkedT
 | Tap a link in a message you received, and in one from before the update | Both work |
 | Turn on airplane mode, tap a plain link | The browser opens its own offline page, or a toast says the link could not be opened |
 
+### 1.24 Silhouettes, and Edges & angles (Me tab; JavaScript, but a new APK is needed for the drawing package)
+
+Two new sections in the Me tab, below **Accent colour**. They let each person choose how the parts of the app are shaped on their own phone. The default is what the app always looked like: sharp squares.
+
+**Silhouettes** gives six groups of parts one outline each (Square, Circle, Hexagon, Pentagon or Custom):
+
+| Group | What it covers |
+|-------|----------------|
+| Profile avatars | The initial avatars in the chat list, chats, contacts, call screens and the Me tab |
+| Message bubbles | Sent and received bubbles (text, reply quote, GIF, location) |
+| Buttons | Every button and icon button |
+| Text fields | Sign-in, search, message box and every other input |
+| Cards and pop-ups | Sheets, pop-ups, link cards, toasts |
+| Badges and chips | Day chips, unread counts, small labels |
+
+**Edges & angles** is shared by all groups:
+
+| Setting | Range | What it does |
+|---------|-------|--------------|
+| Sides | 3 to 12 | How many sides a part set to **Custom** has. Hexagon and Pentagon keep 6 and 5 |
+| Corner softness | 0 to 100, steps of 5 | 0 is razor sharp. On a square it rounds the corners (100 on an avatar is a circle); on a polygon it curves every corner |
+| Tilt | 0 to 355 degrees, steps of 5 | Turns polygons clockwise. A pentagon points up, a hexagon has pointed left and right ends |
+| Back to sharp squares | button | Resets every group, sides, softness and tilt |
+
+How a part is drawn: a **square** or a **circle** is an ordinary rectangle with a corner radius (cheap, nothing new). A **polygon** is drawn as a picture (an SVG outline) behind the part's own content. On a square part (an avatar) it is one whole polygon. On a wide part (a bubble, a button, a field) the two ends are joined, so a hexagon becomes a long hexagon with pointed ends. On a big part (a card) it is a rectangle with cut corners. The part keeps its size, padding and border, so nothing moves; text parts get a few points of extra side padding so text clears the cut corners. Images and other full-bleed content are not clipped to the polygon.
+
+| Where | Detail |
+|-------|--------|
+| Saved | On the phone (`syph.shapes`) and on your profile (`users/{uid}.shapes`, `null` for the plain look), applied once at sign-in like the theme, so a new phone starts with the same look. The phone's copy of the profile is patched on every change. No rules change (you may already write your own profile) |
+| Web | Phone only. The browser keeps its parchment look |
+| Code | `utils/shapeSettings.ts` (settings, ranges, what a group resolves to, corner radius, padding), `utils/shapeGeometry.ts` (the polygon maths and SVG path), `hooks/shapeContext.tsx` (state, storage, profile), `components/shapes/Shaped.tsx` (`Shaped` and `ShapedPressable`, drop-in `View` and `Pressable`) |
+| New code rule | Write a new part as `<Shaped group="...">` or `<ShapedPressable group="...">`, never with a fixed `borderRadius` (section 5) |
+
+| # | What you need to do | How | Cost |
+|---|---------------------|-----|------|
+| 1 | Build a new APK | `eas build --profile preview --platform android`. The outlines use `react-native-svg` (the version bundled with Expo SDK 57, 15.15.4), which is native code, so an `eas update` alone cannot add it. Version stays 7.5.5 | Free tier |
+| 2 | Install it on every phone, then send the update | `eas update --channel preview`. Install the APK first: an update that uses the drawing package on an old APK would fail to load | Free tier |
+| 3 | Nothing else | No key, no rules change, no billing | Free |
+
+**Status on this branch (`claude/shape-settings`):**
+
+| Part | State |
+|------|-------|
+| Shape rules, geometry, tests | Done: 48 unit tests |
+| State, storage, profile sync, `Shaped` / `ShapedPressable` | Done |
+| Wired to `Shaped` | Sign-in, register, onboarding, chat list (`(tabs)/index.tsx`), day chips, forward picker, GIF picker, group call bar, initial avatars |
+| Still plain squares for now | The Add and Me tabs, tab bar, chat screen, message bubbles and input, link cards, sheets and pop-ups, contact profile, call screens, toasts, incoming-call and offline banners |
+| The two Me tab sections | Not built yet |
+
+This table is updated as each part lands; the branch is not merged until it reads "Done" for every row.
+
+**Checked so far:** both type-checks and 48 unit tests (settings read back from storage, every group and outline, polygons fill their box exactly for every size and side count, odd sides point up and even sides are flat on top, softened paths stay inside the box, style resolution for rectangles, circles and polygons). **Nothing here has run on a phone**, and the drawing package has not been bundled yet.
+
 ## 2. Data model (Firestore)
 
 | Path | Purpose |
 |------|---------|
-| `users/{uid}` | Public profile: `username`, `usernameLowercase`, `displayName` (optional), `theme`, `accentHue` (the colour wheel's hue 0 to 359, `null` for none, 1.21). Old `profileImageUrl` / `status` fields may still exist on accounts and are ignored |
+| `users/{uid}` | Public profile: `username`, `usernameLowercase`, `displayName` (optional), `theme`, `accentHue` (the colour wheel's hue 0 to 359, `null` for none, 1.21), `shapes` (the Silhouettes and Edges & angles choices, `null` for the plain look, 1.24). Old `profileImageUrl` / `status` fields may still exist on accounts and are ignored |
 | `users/{uid}/private/settings` | Owner-only: `mutedChats[]`, `notificationsEnabled`, `expoPushTokens[]` |
 | `conversations/{id}` | `participantIds[]`, `isGroup`, `groupName`, `createdBy`, last-message summary, `groupActivity` (latest rename / removal / leave, read by the push relay), `hiddenBy[]`, `readState{uid:{deliveredAt,readAt,log[{at,upTo}]}}`, `unread{uid:n}` |
 | `usernames/{lowercase name}` | Claim registry: `uid`, `createdAt`. One document per name, create-once, so two accounts cannot take the same name. Readable one at a time, never listed |
@@ -969,18 +1022,20 @@ Phone test (about 3 minutes):
 
 Not built: in-app reels (SYPH has no reels feature), Instagram and other site previews (other sites need a server to read their pages; Instagram was parked), a card for every link in a message.
 
-## 5. Sharp-cornered look (Nov 8)
+## 5. Corners and outlines: sharp by default, the person's choice (Nov 8, changed Nov 30)
 
-Every rounded shape in the app is now square. Avatars, message bubbles, text fields, every button (Me tab, Add tab, sheets, call screens), chips, badges, cards, pop-ups, toasts, dots and GIF corners have sharp corners. The code has no corner radius left in `src/` (a search for `Radius` finds only shadow blur settings).
+**Default look (Nov 8):** every rounded shape in the app is a sharp square. Avatars, message bubbles, text fields, every button, chips, badges, cards, pop-ups, toasts, dots and GIF corners.
+
+**Changed Nov 30 (owner's instruction):** corner shape is now a **user choice** (section 1.24), so the old rule "no `borderRadius` anywhere" is lifted. Outlines come from the person's settings, not from a fixed style. The default is still sharp squares, so nothing looks different until someone changes it.
 
 | Part | How it reaches phones |
 |------|-----------------------|
-| All app screens (JavaScript) | `eas update --channel preview`. No new APK |
-| The full-screen incoming call over other apps, and the floating "return to call" bubble (native Kotlin in `modules/syph-call-service`) | Square only after a **new APK** (`eas build --profile preview --platform android`). On an old APK they stay round; nothing breaks |
+| All app screens (JavaScript) | `eas update --channel preview` (after the APK in 1.24) |
+| The full-screen incoming call over other apps, and the floating "return to call" bubble (native Kotlin in `modules/syph-call-service`) | Square only after a **new APK** (`eas build --profile preview --platform android`). They are native and do not follow the Silhouettes settings |
 
 Not drawn by SYPH, so Android decides the shape: the system notification, the permission pop-ups, the on/off switches, the keyboard. The blue position dot on the location map comes from the map library and stays round.
 
-Rule for new screens: no `borderRadius`. Use a border or a fill colour to mark a shape.
+**Rule for new screens:** draw a part that has a background or border with `Shaped` / `ShapedPressable` (`components/shapes/Shaped.tsx`) and give it its `group`. Do not hard-code a `borderRadius` on avatars, bubbles, buttons, fields, cards or badges, or the person's choice will not apply to it. Round things that are not those parts (the colour wheel's marker, a progress ring, a map dot) may keep their own radius.
 
 | Test | Expect |
 |------|--------|

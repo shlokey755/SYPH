@@ -10,6 +10,7 @@ import {
   TextInput,
   TouchableOpacity,
 } from 'react-native';
+import { Shaped, ShapedPressable } from '../../components/shapes/Shaped';
 import { useTheme } from '../../hooks/themeContext';
 import { useAuth } from '../../hooks/useAuth';
 import { looksLikeEmail } from '../../utils/auth';
@@ -73,47 +74,51 @@ export default function LoginScreen() {
         Welcome Back
       </Text>
 
-      <TextInput
+      <Shaped
+        group="fields"
         style={[
           styles.input,
-          {
-            backgroundColor: themeColors.inputBg,
-            color: themeColors.text,
-            borderColor: themeColors.border,
-          },
+          { backgroundColor: themeColors.inputBg, borderColor: themeColors.border },
         ]}
-        placeholder="Username or email"
-        placeholderTextColor={themeColors.subText}
-        value={username}
-        onChangeText={setUsername}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="email-address"
-        editable={!isLoading}
-      />
+      >
+        <TextInput
+          style={[styles.inputText, { color: themeColors.text }]}
+          placeholder="Username or email"
+          placeholderTextColor={themeColors.subText}
+          value={username}
+          onChangeText={setUsername}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          editable={!isLoading}
+        />
+      </Shaped>
 
-      <TextInput
+      <Shaped
+        group="fields"
         style={[
           styles.input,
-          {
-            backgroundColor: themeColors.inputBg,
-            color: themeColors.text,
-            borderColor: themeColors.border,
-          },
+          { backgroundColor: themeColors.inputBg, borderColor: themeColors.border },
         ]}
-        placeholder="Enter Password"
-        placeholderTextColor={themeColors.subText}
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-        autoCapitalize="none"
-        editable={!isLoading}
-      />
+      >
+        <TextInput
+          style={[styles.inputText, { color: themeColors.text }]}
+          placeholder="Enter Password"
+          placeholderTextColor={themeColors.subText}
+          secureTextEntry
+          value={password}
+          onChangeText={setPassword}
+          autoCapitalize="none"
+          editable={!isLoading}
+        />
+      </Shaped>
 
-      <TouchableOpacity
-        style={[
+      <ShapedPressable
+        group="buttons"
+        style={({ pressed }) => [
           styles.button,
           { backgroundColor: themeColors.accent },
+          { opacity: pressed ? 0.6 : 1 },
           isLoading && { opacity: 0.6 },
         ]}
         onPress={handleLogin}
@@ -126,7 +131,7 @@ export default function LoginScreen() {
             Login
           </Text>
         )}
-      </TouchableOpacity>
+      </ShapedPressable>
 
       <TouchableOpacity onPress={handleForgotPassword} disabled={isLoading}>
         <Text style={[styles.toggleText, { color: themeColors.subText }]}>Forgot password?</Text>
@@ -167,8 +172,11 @@ const styles = StyleSheet.create({
   input: {
     padding: 15,
     marginBottom: 15,
-    fontSize: 16,
     borderWidth: 1,
+  },
+  inputText: {
+    fontSize: 16,
+    padding: 0,
   },
   button: {
     padding: 15,

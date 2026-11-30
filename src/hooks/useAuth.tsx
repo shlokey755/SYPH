@@ -18,6 +18,7 @@ import { clearPushTargetCache } from '../services/pushTargets';
 import { setAppBadge, unregisterPush } from '../services/pushService';
 import { UserProfile } from '../types';
 import { profileHueOf } from '../utils/accentColor';
+import { profileShapesOf } from '../utils/shapeSettings';
 import { profileRepairPatch } from '../utils/profileRepair';
 import {
   friendlyAuthError,
@@ -75,6 +76,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         displayName: userData.displayName || userData.username || 'Anonymous',
         theme: userData.theme,
         accentHue: profileHueOf(userData.accentHue),
+        shapes: profileShapesOf(userData.shapes),
         createdAt: new Date(),
       };
       void writeCachedProfile(profile);
