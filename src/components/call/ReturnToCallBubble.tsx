@@ -12,11 +12,12 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter, useSegments } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { PanResponder, Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../hooks/themeContext';
 import { useActiveCall, useDirectSession, useGroupSession } from '../../services/activeCallStore';
 import { formatCallClock } from '../../utils/call';
+import { Shaped } from '../shapes/Shaped';
 import { CALL_ROUTE, clampBubble, isCallRoute, Point, Size, snapBubbleToEdge } from '../../utils/callBackground';
 
 const BUBBLE: Size = { width: 112, height: 44 };
@@ -71,7 +72,8 @@ export function ReturnToCallBubble() {
 
   const live = active.kind === 'group' ? group?.phase === 'in-call' : direct?.phase === 'connected';
   return (
-    <View
+    <Shaped
+      group="badges"
       {...responder.panHandlers}
       style={[styles.bubble, { left: place.x, top: place.y, backgroundColor: themeColors.accent }]}
     >
@@ -84,7 +86,7 @@ export function ReturnToCallBubble() {
         <MaterialIcons name="call" size={20} color={themeColors.buttonText} />
         <Text style={[styles.clock, { color: themeColors.buttonText }]}>{live ? formatCallClock(session.seconds) : '…'}</Text>
       </Pressable>
-    </View>
+    </Shaped>
   );
 }
 

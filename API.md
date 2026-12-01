@@ -940,13 +940,13 @@ How a part is drawn: a **square** or a **circle** is an ordinary rectangle with 
 |------|-------|
 | Shape rules, geometry, tests | Done: 48 unit tests |
 | State, storage, profile sync, `Shaped` / `ShapedPressable` | Done |
-| Wired to `Shaped` | Sign-in, register, onboarding, chat list (`(tabs)/index.tsx`), day chips, forward picker, GIF picker, group call bar, initial avatars |
-| Still plain squares for now | The Add and Me tabs, tab bar, chat screen, message bubbles and input, link cards, sheets and pop-ups, contact profile, call screens, toasts, incoming-call and offline banners |
-| The two Me tab sections | Not built yet |
+| Wired to `Shaped` | Sign-in, register, onboarding, chat list (`(tabs)/index.tsx`), day chips, forward picker, GIF picker, group call bar, initial avatars, **Me tab, Add tab (user cards, search, group-name pop-up), chat screen search, message bubbles and input, link cards, location bubble, message menu, contact profile, call control buttons, call tiles, return-to-call bubble, group-info and add-people sheets, toasts, offline banner** |
+| Left as they are | Tab bar (drawn by expo-router, not a part we can outline), the "Read by" sheet and video pop-up (drag/animated containers), `CallPlank` and the other `*.web.tsx` screens (browser only), the incoming-call screen and floating bubble (native Kotlin) |
+| The two Me tab sections | Done: `SilhouettesSection`, `EdgesSection`, `StepSlider` (13 slider tests in `tests/unit/stepSlider.test.ts`) |
 
 This table is updated as each part lands; the branch is not merged until it reads "Done" for every row.
 
-**Checked so far:** both type-checks and 48 unit tests (settings read back from storage, every group and outline, polygons fill their box exactly for every size and side count, odd sides point up and even sides are flat on top, softened paths stay inside the box, style resolution for rectangles, circles and polygons). **Nothing here has run on a phone**, and the drawing package has not been bundled yet.
+**Checked so far:** both type-checks and 48 unit tests (plus 13 slider tests added with the Me tab sections; the latest changes were only syntax-checked and the slider maths run in Node, because the session that wrote them had no `node_modules`) (settings read back from storage, every group and outline, polygons fill their box exactly for every size and side count, odd sides point up and even sides are flat on top, softened paths stay inside the box, style resolution for rectangles, circles and polygons). **Nothing here has run on a phone**, and the drawing package has not been bundled yet.
 
 ## 2. Data model (Firestore)
 
