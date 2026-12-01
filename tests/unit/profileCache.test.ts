@@ -23,6 +23,7 @@ describe('profile cache', () => {
       displayName: 'Alice A',
       theme: 'ocean',
       accentHue: 210,
+      shapes: undefined,
     });
   });
 
@@ -58,7 +59,18 @@ describe('profile cache', () => {
       displayName: 'bob',
       theme: undefined,
       accentHue: undefined,
+      shapes: undefined,
     });
+  });
+
+  it('keeps the Silhouettes choices, tells "plain look" (null) from "never saved" (undefined), and drops anything that is not an object', () => {
+    const chosen = { kinds: { avatars: 'hexagon' }, sides: 7, softness: 20, tilt: 15 };
+    assert.deepEqual(parseCachedProfile(serializeProfile({ ...profile, shapes: chosen as never }), 'u1')?.shapes, chosen);
+    assert.equal(parseCachedProfile(serializeProfile({ ...profile, shapes: null }), 'u1')?.shapes, null);
+    assert.equal(parseCachedProfile(serializeProfile({ ...profile, shapes: undefined }), 'u1')?.shapes, undefined);
+    for (const bad of ['hexagon', 5, true, []]) {
+      assert.equal(parseCachedProfile(JSON.stringify({ uid: 'u1', username: 'bob', shapes: bad }), 'u1')?.shapes, undefined, String(bad));
+    }
   });
 
   it('still reads a copy saved before photos and status were removed, without the removed fields', () => {

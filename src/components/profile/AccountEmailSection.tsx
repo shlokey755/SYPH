@@ -14,6 +14,7 @@ import { useToast } from '../../hooks/toastNotifications';
 import { refreshAccountEmail, requestEmailChange, sendVerificationEmail } from '../../services/accountService';
 import { auth } from '../../firebaseConfig';
 import { friendlyAuthError, isLegacyEmail, validateEmail } from '../../utils/auth';
+import { Shaped, ShapedPressable } from '../shapes/Shaped';
 
 export function AccountEmailSection() {
   const { themeColors } = useTheme();
@@ -77,16 +78,14 @@ export function AccountEmailSection() {
     }
   };
 
-  const inputStyle = [
-    styles.input,
-    { backgroundColor: themeColors.inputBg, color: themeColors.text, borderColor: themeColors.border },
-  ];
+  const boxStyle = [styles.input, { backgroundColor: themeColors.inputBg, borderColor: themeColors.border }];
+  const textStyle = [styles.inputText, { color: themeColors.text }];
 
   return (
     <View style={styles.section}>
       <Text style={[styles.title, { color: themeColors.subText }]}>Account email</Text>
 
-      <View style={[styles.card, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
+      <Shaped group="cards" style={[styles.card, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
         {hasRealEmail ? (
           <>
             <Text style={[styles.email, { color: themeColors.text }]} numberOfLines={1}>
@@ -102,7 +101,7 @@ export function AccountEmailSection() {
             email to fix that.
           </Text>
         )}
-      </View>
+      </Shaped>
 
       {hasRealEmail && !account.verified && (
         <View style={styles.row}>
@@ -115,40 +114,49 @@ export function AccountEmailSection() {
         </View>
       )}
 
-      <TextInput
-        style={inputStyle}
-        placeholder={hasRealEmail ? 'New email' : 'Email to add'}
-        placeholderTextColor={themeColors.subText}
-        value={newEmail}
-        onChangeText={setNewEmail}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="email-address"
-        editable={!busy}
-      />
-      <TextInput
-        style={inputStyle}
-        placeholder="Current password"
-        placeholderTextColor={themeColors.subText}
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        autoCapitalize="none"
-        editable={!busy}
-      />
+      <Shaped group="fields" style={boxStyle}>
+        <TextInput
+          style={textStyle}
+          placeholder={hasRealEmail ? 'New email' : 'Email to add'}
+          placeholderTextColor={themeColors.subText}
+          value={newEmail}
+          onChangeText={setNewEmail}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          editable={!busy}
+        />
+      </Shaped>
+      <Shaped group="fields" style={boxStyle}>
+        <TextInput
+          style={textStyle}
+          placeholder="Current password"
+          placeholderTextColor={themeColors.subText}
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoCapitalize="none"
+          editable={!busy}
+        />
+      </Shaped>
       <Text style={[styles.hint, { color: themeColors.subText }]}>
         We email a confirmation link to the new address. Once you open it, sign in with that email instead of your
         username.
       </Text>
-      <TouchableOpacity
-        style={[styles.button, { backgroundColor: themeColors.accent }, (busy || !newEmail.trim()) && { opacity: 0.6 }]}
+      <ShapedPressable
+        group="buttons"
+        style={({ pressed }) => [
+          styles.button,
+          { backgroundColor: themeColors.accent, opacity: pressed ? 0.6 : 1 },
+          (busy || !newEmail.trim()) && { opacity: 0.6 },
+        ]}
         onPress={submit}
         disabled={busy || !newEmail.trim()}
       >
         <Text style={[styles.buttonText, { color: themeColors.buttonText }]}>
           {busy ? 'Working...' : hasRealEmail ? 'Change email' : 'Add email'}
         </Text>
-      </TouchableOpacity>
+      </ShapedPressable>
     </View>
   );
 }
@@ -160,7 +168,8 @@ const styles = StyleSheet.create({
   email: { fontSize: 16, fontWeight: '600' },
   row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
   link: { fontSize: 14, fontWeight: '600' },
-  input: { padding: 14, borderWidth: 1, fontSize: 16, marginBottom: 10 },
+  input: { padding: 14, borderWidth: 1, marginBottom: 10 },
+  inputText: { fontSize: 16, padding: 0 },
   hint: { fontSize: 12, lineHeight: 17, marginBottom: 10 },
   button: { padding: 14, alignItems: 'center' },
   buttonText: { fontSize: 15, fontWeight: '600' },

@@ -934,19 +934,39 @@ How a part is drawn: a **square** or a **circle** is an ordinary rectangle with 
 | 2 | Install it on every phone, then send the update | `eas update --channel preview`. Install the APK first: an update that uses the drawing package on an old APK would fail to load | Free tier |
 | 3 | Nothing else | No key, no rules change, no billing | Free |
 
-**Status on this branch (`claude/shape-settings`):**
+**What follows the choice, and what does not.** Every avatar, bubble, button, text field, card and badge drawn by the phone app takes its group's outline, in every screen: sign-in and register, onboarding, chat list, Add tab, Me tab (including Name, Account email, App update, Sounds and Accent colour), chat (bubbles, input, link cards, location bubble and sheets, message menu, day chips, GIF and forward pickers), contact profile, group info, add-people, the three call screens (1-to-1, group and the in-app incoming call), call buttons, tiles and the return bubble, and toasts. These stay as they are, on purpose:
 
-| Part | State |
-|------|-------|
-| Shape rules, geometry, tests | Done: 48 unit tests |
-| State, storage, profile sync, `Shaped` / `ShapedPressable` | Done |
-| Wired to `Shaped` | Sign-in, register, onboarding, chat list (`(tabs)/index.tsx`), day chips, forward picker, GIF picker, group call bar, initial avatars, **Me tab, Add tab (user cards, search, group-name pop-up), chat screen search, message bubbles and input, link cards, location bubble, message menu, contact profile, call control buttons, call tiles, return-to-call bubble, group-info and add-people sheets, toasts, offline banner** |
-| Left as they are | Tab bar (drawn by expo-router, not a part we can outline), the "Read by" sheet and video pop-up (drag/animated containers), `CallPlank` and the other `*.web.tsx` screens (browser only), the incoming-call screen and floating bubble (native Kotlin) |
-| The two Me tab sections | Done: `SilhouettesSection`, `EdgesSection`, `StepSlider` (13 slider tests in `tests/unit/stepSlider.test.ts`) |
+| Part | Why |
+|------|-----|
+| The tab bar | Drawn by expo-router, not a part SYPH can outline |
+| Bottom sheets and pop-ups that touch the screen edge (Read by, message menu, location sheet, video pop-up frame) | A cut corner would leave a gap against the edge. Everything inside them (buttons, fields, avatars, rows) does follow |
+| Video and map areas, the colour wheel | They are pictures, not outlined parts. A polygon is drawn behind a part and does not clip its children |
+| The reply quote inside a bubble | It is a strip with a coloured left bar, which only works as a rectangle |
+| The Silhouettes and Edges & angles sections themselves (their cards, tiles, sliders) | They stay rectangular so the settings are always easy to read and reach, whatever outline is chosen |
+| Status dots, switches, spinners, dividers | Not parts of those six groups |
+| The browser version (`*.web.tsx`, `CallPlank`, `DesktopShell`) | Keeps its parchment look |
+| The full-screen incoming-call screen and floating bubble over other apps (native Kotlin) | Native code; they stay square |
 
-This table is updated as each part lands; the branch is not merged until it reads "Done" for every row.
+A bubble that is a polygon changes its fill at once when it turns hollow (read) instead of fading, and a polygon part does not show a pressed fill (only the opacity change). Both are because the polygon is drawn as one picture behind the part.
 
-**Checked so far:** both type-checks and 48 unit tests (plus 13 slider tests added with the Me tab sections; the latest changes were only syntax-checked and the slider maths run in Node, because the session that wrote them had no `node_modules`) (settings read back from storage, every group and outline, polygons fill their box exactly for every size and side count, odd sides point up and even sides are flat on top, softened paths stay inside the box, style resolution for rectangles, circles and polygons). **Nothing here has run on a phone**, and the drawing package has not been bundled yet.
+**Checked:** both type-checks, the whole unit suite (730 tests, all pass; 57 of them are for this feature: 17 settings, 22 geometry, 9 style resolution, 9 slider), and the Android bundle (`react-native-svg` bundles). A review of the pull request that first carried this work found two test files that failed (the slider tests were written for a different test runner, and the profile cache tests did not know the new `shapes` field); both are fixed. **Nothing here has run on a phone**, and the layout of polygons around real text has only been checked by the geometry tests, not by eye on a device.
+
+| Test (new APK, sign-in not needed for the first rows) | Expect |
+|------------------------------------------------------|--------|
+| Me tab, scroll below Accent colour | Two sections, **Silhouettes** and **Edges & angles**. All six groups say Square and the app looks as before |
+| Silhouettes: set Profile avatars to Hexagon | The sample becomes a hexagon with pointed left and right ends. The chat list, chat and Me tab avatars follow at once. Pentagon points up |
+| Set Message bubbles to Hexagon | Both bubbles become long hexagons. Text is not touched by the corners. A read message in a 1-to-1 chat goes hollow (outline only) |
+| Set Message bubbles to Circle | Bubbles become pills. Long messages stay readable |
+| Edges & angles: set a group to Custom, drag Sides from 3 to 12 | That group's outline gains a side with each step. Hexagon and Pentagon do not change |
+| Drag Corner softness to 100 | Squares round off (an avatar becomes a circle); polygons get curved corners. The rest of the app changes when you lift your finger |
+| Drag Tilt | Polygons turn. Squares and circles stay upright |
+| Tap the minus and plus buttons next to a slider | One step each; the Me tab does not scroll while a finger is on a slider |
+| Set Text fields to Hexagon, open Name and Account email | Those fields are hexagons too, and still type normally |
+| Set Buttons to Circle, open a call | The call buttons and the incoming-call Accept and Decline are round |
+| Tap **Back to sharp squares** | Everything is a sharp square again; the button disappears |
+| Close SYPH completely and reopen it | The choice is still there, with no flash of the plain look |
+| Sign in on a second phone with the same account | It starts with the same outlines |
+| Use the browser version | Unchanged parchment look |
 
 ## 2. Data model (Firestore)
 

@@ -20,6 +20,7 @@ import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ControlButton } from '../../components/call/ControlButton';
 import { ParticipantTile } from '../../components/call/ParticipantTile';
+import { ShapedPressable } from '../../components/shapes/Shaped';
 import { useTheme } from '../../hooks/themeContext';
 import { useAuth } from '../../hooks/useAuth';
 import { useConversations } from '../../hooks/useConversations';
@@ -203,14 +204,15 @@ function GroupCallView({
 
       <View style={[styles.controls, { paddingBottom: insets.bottom + 20 }]}>
         {ended ? (
-          <Pressable
+          <ShapedPressable
+            group="buttons"
             accessibilityRole="button"
             accessibilityLabel="Close"
             onPress={onClose}
             style={[styles.pill, { backgroundColor: themeColors.accent }]}
           >
             <Text style={[styles.pillText, { color: themeColors.buttonText }]}>Close</Text>
-          </Pressable>
+          </ShapedPressable>
         ) : (
           <>
             <ControlButton
@@ -236,14 +238,15 @@ function GroupCallView({
                 <ControlButton icon="camera-reverse" label="Switch camera" onPress={session.switchCamera} />
               </>
             )}
-            <Pressable
+            <ShapedPressable
+              group="buttons"
               accessibilityRole="button"
               accessibilityLabel="Leave call"
               onPress={session.hangUp}
               style={[styles.round, { backgroundColor: themeColors.danger }]}
             >
               <Ionicons name="call" size={26} color="#FFFFFF" style={styles.hangUpIcon} />
-            </Pressable>
+            </ShapedPressable>
           </>
         )}
       </View>

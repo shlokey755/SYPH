@@ -6,8 +6,9 @@
  */
 
 import React from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useTheme } from '../../hooks/themeContext';
+import { Shaped, ShapedPressable } from '../shapes/Shaped';
 import { ColorWheel } from './ColorWheel';
 
 export function AccentSection() {
@@ -19,7 +20,7 @@ export function AccentSection() {
   return (
     <View style={styles.section}>
       <Text style={[styles.sectionTitle, { color: themeColors.subText }]}>Accent colour</Text>
-      <View style={[styles.card, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
+      <Shaped group="cards" style={[styles.card, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
         <ColorWheel
           size={size}
           hue={accentHue}
@@ -38,15 +39,16 @@ export function AccentSection() {
           </Text>
         ) : null}
         {accentHue !== null ? (
-          <Pressable
+          <ShapedPressable
+            group="buttons"
             accessibilityRole="button"
             onPress={() => setAccentHue(null)}
             style={({ pressed }) => [styles.reset, { borderColor: themeColors.border, opacity: pressed ? 0.6 : 1 }]}
           >
             <Text style={[styles.resetText, { color: themeColors.text }]}>Use the theme's own colour</Text>
-          </Pressable>
+          </ShapedPressable>
         ) : null}
-      </View>
+      </Shaped>
     </View>
   );
 }

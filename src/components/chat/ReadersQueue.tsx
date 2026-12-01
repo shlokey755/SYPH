@@ -9,6 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ThemeColors } from '../../hooks/themeContext';
 import { queueSplit, Reader } from '../../utils/receipts';
+import { Shaped } from '../shapes/Shaped';
 import { InitialAvatar } from './InitialAvatar';
 
 const AVATAR = 22;
@@ -62,7 +63,8 @@ export function ReadersQueue({ readers, show, names, colors, onPress }: Props) {
           </View>
         ))}
         {extra > 0 && (
-          <View
+          <Shaped
+            group="badges"
             style={[
               styles.overlapped,
               styles.more,
@@ -70,7 +72,7 @@ export function ReadersQueue({ readers, show, names, colors, onPress }: Props) {
             ]}
           >
             <Text style={[styles.moreText, { color: colors.text }]}>+{extra}</Text>
-          </View>
+          </Shaped>
         )}
       </Animated.View>
     </Pressable>

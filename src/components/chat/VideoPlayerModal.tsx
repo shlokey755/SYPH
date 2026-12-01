@@ -21,6 +21,7 @@ import {
   playerSize,
 } from '../../utils/youtubePlayer';
 import { YouTubeLink } from '../../utils/linkPreview';
+import { ShapedPressable } from '../shapes/Shaped';
 import { loadWebView } from './loadWebView';
 
 interface Props {
@@ -58,7 +59,8 @@ export function VideoPlayerModal({ link, title, colors, onClose }: Props) {
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close player">
         {/* The dialog swallows taps, so only the dark area around it closes the player. */}
-        <Pressable
+        <ShapedPressable
+          group="cards"
           onPress={() => {}}
           style={[styles.dialog, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}
         >
@@ -115,7 +117,8 @@ export function VideoPlayerModal({ link, title, colors, onClose }: Props) {
             )}
           </View>
 
-          <Pressable
+          <ShapedPressable
+            group="buttons"
             onPress={openInYouTube}
             accessibilityRole="link"
             accessibilityLabel="Open in YouTube"
@@ -123,8 +126,8 @@ export function VideoPlayerModal({ link, title, colors, onClose }: Props) {
           >
             <Ionicons name="logo-youtube" size={18} color="#FF0000" />
             <Text style={[styles.openText, { color: colors.text }]}>Open in YouTube</Text>
-          </Pressable>
-        </Pressable>
+          </ShapedPressable>
+        </ShapedPressable>
       </Pressable>
     </Modal>
   );

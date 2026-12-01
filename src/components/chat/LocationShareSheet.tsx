@@ -14,6 +14,7 @@ import { LiveShare, PositionFailure, readCurrentPosition } from '../../services/
 import { LivePosition } from '../../services/locationService';
 import { SHARE_DURATIONS, formatDuration } from '../../utils/location';
 import { MAP_BASE_URL, buildMapHtml } from '../../utils/mapHtml';
+import { Shaped, ShapedPressable } from '../shapes/Shaped';
 import { loadWebView } from './loadWebView';
 
 interface Props {
@@ -134,7 +135,8 @@ function Sheet({
                         ? 'Could not find your location. Check that location is turned on.'
                         : 'SYPH needs permission to see your location.'}
                     </Text>
-                    <Pressable
+                    <ShapedPressable
+                      group="buttons"
                       onPress={() => (preview.reason === 'permission-blocked' ? Linking.openSettings() : setAttempt((n) => n + 1))}
                       accessibilityRole="button"
                       style={[styles.smallButton, { borderColor: colors.accent }]}
@@ -142,7 +144,7 @@ function Sheet({
                       <Text style={{ color: colors.accent, fontWeight: '600' }}>
                         {preview.reason === 'permission-blocked' ? 'Open settings' : 'Try again'}
                       </Text>
-                    </Pressable>
+                    </ShapedPressable>
                   </>
                 )}
               </View>
@@ -150,16 +152,17 @@ function Sheet({
           </View>
 
           {/* Send current location */}
-          <Pressable
+          <ShapedPressable
+            group="cards"
             onPress={onSendCurrent}
             disabled={locked}
             accessibilityRole="button"
             accessibilityLabel="Send your current location"
             style={({ pressed }) => [styles.row, { borderColor: colors.border, backgroundColor: pressed ? colors.inputBg : 'transparent' }, locked && styles.dim]}
           >
-            <View style={[styles.rowIcon, { backgroundColor: colors.accent }]}>
+            <Shaped group="badges" style={[styles.rowIcon, { backgroundColor: colors.accent }]}>
               <Ionicons name="navigate" size={20} color={colors.buttonText} />
-            </View>
+            </Shaped>
             <View style={styles.rowText}>
               <Text style={[styles.rowTitle, { color: colors.text }]}>Send your current location</Text>
               <Text style={[styles.rowSub, { color: colors.subText }]}>
@@ -167,11 +170,11 @@ function Sheet({
               </Text>
             </View>
             {busy === 'pin' ? <ActivityIndicator color={colors.accent} /> : <Ionicons name="chevron-forward" size={18} color={colors.subText} />}
-          </Pressable>
+          </ShapedPressable>
 
           {/* Live location */}
           {activeShare ? (
-            <View style={[styles.liveBox, { borderColor: colors.border }]}>
+            <Shaped group="cards" style={[styles.liveBox, { borderColor: colors.border }]}>
               <View style={styles.liveHead}>
                 <Ionicons name="radio" size={20} color={colors.accent} />
                 <View style={styles.rowText}>
@@ -181,17 +184,18 @@ function Sheet({
                   </Text>
                 </View>
               </View>
-              <Pressable
+              <ShapedPressable
+                group="buttons"
                 onPress={onStop}
                 disabled={locked}
                 accessibilityRole="button"
                 style={[styles.stop, { backgroundColor: colors.danger }]}
               >
                 <Text style={styles.stopText}>Stop sharing</Text>
-              </Pressable>
-            </View>
+              </ShapedPressable>
+            </Shaped>
           ) : (
-            <View style={[styles.liveBox, { borderColor: colors.border }, locked && styles.dim]}>
+            <Shaped group="cards" style={[styles.liveBox, { borderColor: colors.border }, locked && styles.dim]}>
               <View style={styles.liveHead}>
                 <Ionicons name="radio-outline" size={20} color={colors.accent} />
                 <View style={styles.rowText}>
@@ -202,8 +206,9 @@ function Sheet({
               </View>
               <View style={styles.chips}>
                 {SHARE_DURATIONS.map((duration) => (
-                  <Pressable
+                  <ShapedPressable
                     key={duration.id}
+                    group="badges"
                     onPress={() => onStartLive(duration.ms)}
                     disabled={locked}
                     accessibilityRole="button"
@@ -214,10 +219,10 @@ function Sheet({
                     ]}
                   >
                     <Text style={[styles.chipText, { color: colors.accent }]}>{duration.label}</Text>
-                  </Pressable>
+                  </ShapedPressable>
                 ))}
               </View>
-            </View>
+            </Shaped>
           )}
 
           {/* Background sharing */}

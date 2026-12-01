@@ -9,6 +9,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { useTheme } from '../../hooks/themeContext';
 import { useAppUpdate } from '../../hooks/useAppUpdate';
 import { isActionable } from '../../utils/appUpdate';
+import { Shaped, ShapedPressable } from '../shapes/Shaped';
 
 export function UpdateSection() {
   const { themeColors } = useTheme();
@@ -59,7 +60,7 @@ export function UpdateSection() {
   return (
     <View style={styles.section}>
       <Text style={[styles.title, { color: themeColors.subText }]}>App update</Text>
-      <View style={[styles.card, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
+      <Shaped group="cards" style={[styles.card, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
         <Text style={[styles.version, { color: themeColors.text }]}>
           Version {update.installedVersion ?? 'unknown'}
           {update.runningUpdate ? ` · update ${update.runningUpdate}` : ''}
@@ -67,7 +68,8 @@ export function UpdateSection() {
         {status && <Text style={[styles.hint, { color: themeColors.subText }]}>{status}</Text>}
         {update.actionError && <Text style={[styles.hint, { color: themeColors.danger }]}>{update.actionError}</Text>}
 
-        <Pressable
+        <ShapedPressable
+          group="buttons"
           onPress={update.apply}
           disabled={!actionable}
           accessibilityRole="button"
@@ -85,14 +87,14 @@ export function UpdateSection() {
           <Text style={[styles.buttonText, { color: actionable ? themeColors.buttonText : themeColors.subText }]}>
             {label}
           </Text>
-        </Pressable>
+        </ShapedPressable>
 
         {showCheck && (
           <Pressable onPress={update.check} hitSlop={8} accessibilityRole="button">
             <Text style={[styles.link, { color: themeColors.accent }]}>Check for updates</Text>
           </Pressable>
         )}
-      </View>
+      </Shaped>
     </View>
   );
 }
