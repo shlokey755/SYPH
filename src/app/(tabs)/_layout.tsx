@@ -1,11 +1,28 @@
 // app/(tabs)/_layout.tsx
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
+import React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PushNotificationsBridge } from '../../components/PushNotificationsBridge';
+import { SwipeTabs } from '../../components/SwipeTabs';
 import { useTheme } from '../../hooks/themeContext';
 import { useConversations } from '../../hooks/useConversations';
+
+/** Each tab's content is wrapped so a sideways swipe moves to the next or previous tab (the tab bar still works). */
+const swipeLayout = ({
+  route,
+  navigation,
+  children,
+}: {
+  route: { name: string };
+  navigation: { navigate: (name: string) => void };
+  children: React.ReactNode;
+}) => (
+  <SwipeTabs name={route.name} navigate={navigation.navigate}>
+    {children}
+  </SwipeTabs>
+);
 
 export default function TabsLayout() {
   const { themeColors } = useTheme();
@@ -16,6 +33,7 @@ export default function TabsLayout() {
     <>
     <PushNotificationsBridge />
     <Tabs
+      screenLayout={swipeLayout}
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
