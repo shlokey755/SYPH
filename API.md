@@ -944,12 +944,12 @@ How a part is drawn: a **square** or a **circle** is an ordinary rectangle with 
 | The reply quote inside a bubble | It is a strip with a coloured left bar, which only works as a rectangle |
 | The Silhouettes and Edges & angles sections themselves (their cards, tiles, sliders) | They stay rectangular so the settings are always easy to read and reach, whatever outline is chosen |
 | Status dots, switches, spinners, dividers | Not parts of those six groups |
-| The browser version (`*.web.tsx`, `CallPlank`, `DesktopShell`) | Keeps its parchment look |
+| The browser version (`*.web.tsx`, `CallPlank`, `DesktopShell`) | Has no theme or outline features at all. Its Me page has no Accent colour, Silhouettes or Edges & angles; `hooks/shapeContext.web.tsx` and `components/shapes/Shaped.web.tsx` make every shared part (sheets, viewers, the incoming-call box) a plain square `View` / `Pressable`, with no provider, no storage, no sync and no SVG, the same way `themeContext.web.tsx` pins the parchment. The choices saved on the profile are left for the phone |
 | The full-screen incoming-call screen and floating bubble over other apps (native Kotlin) | Native code; they stay square |
 
 A bubble that is a polygon changes its fill at once when it turns hollow (read) instead of fading, and a polygon part does not show a pressed fill (only the opacity change). Both are because the polygon is drawn as one picture behind the part.
 
-**Checked:** both type-checks, the whole unit suite (730 tests, all pass; 57 of them are for this feature: 17 settings, 22 geometry, 9 style resolution, 9 slider), and the Android bundle (`react-native-svg` bundles). A review of the pull request that first carried this work found two test files that failed (the slider tests were written for a different test runner, and the profile cache tests did not know the new `shapes` field); both are fixed. **Nothing here has run on a phone**, and the layout of polygons around real text has only been checked by the geometry tests, not by eye on a device.
+**Checked:** both type-checks, the whole unit suite (737 tests, all pass; 64 of them are for this feature: 17 settings, 22 geometry, 9 style resolution, 9 slider, 7 for the browser stand-ins), the Android bundle (`react-native-svg` bundles) and the browser export (the pages for the browser contain no outline sections; the phone's Me screen is listed in the router's file table, as every phone screen is, but the browser renders `me.web.tsx` instead). A review of the pull request that first carried this work found two test files that failed (the slider tests were written for a different test runner, and the profile cache tests did not know the new `shapes` field); both are fixed. **Nothing here has run on a phone**, and the layout of polygons around real text has only been checked by the geometry tests, not by eye on a device.
 
 | Test (new APK, sign-in not needed for the first rows) | Expect |
 |------------------------------------------------------|--------|
@@ -966,7 +966,7 @@ A bubble that is a polygon changes its fill at once when it turns hollow (read) 
 | Tap **Back to sharp squares** | Everything is a sharp square again; the button disappears |
 | Close SYPH completely and reopen it | The choice is still there, with no flash of the plain look |
 | Sign in on a second phone with the same account | It starts with the same outlines |
-| Use the browser version | Unchanged parchment look |
+| Use the browser version | Unchanged parchment look: the Me page has no Accent colour, Silhouettes or Edges & angles, and every sheet and button is a sharp square whatever the phone has chosen |
 
 ## 2. Data model (Firestore)
 
