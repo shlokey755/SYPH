@@ -1,6 +1,6 @@
 /**
  * me.tsx
- * Me Tab - Profile editor: name, username change (1x per day), sign-in email, notifications, theme, accent colour wheel.
+ * Me Tab - Profile editor: name, username change (1x per day), sign-in email, notifications, theme, accent colour wheel, silhouettes and edges.
  * The avatar is always the user's initial: there is no photo upload because the app has no file storage.
  */
 
@@ -15,7 +15,6 @@ import {
   Switch,
   Text,
   TextInput,
-  TouchableOpacity,
   View
 } from 'react-native';
 import { themeList, useTheme } from '../../hooks/themeContext';
@@ -24,6 +23,9 @@ import { useAuth } from '../../hooks/useAuth';
 import { useUserProfile } from '../../hooks/useUserProfile';
 import { useUserSettings } from '../../hooks/useUserSettings';
 import { AccentSection } from '../../components/profile/AccentSection';
+import { EdgesSection } from '../../components/profile/EdgesSection';
+import { SilhouettesSection } from '../../components/profile/SilhouettesSection';
+import { Shaped, ShapedPressable } from '../../components/shapes/Shaped';
 import { AccountEmailSection } from '../../components/profile/AccountEmailSection';
 import { SoundsSection } from '../../components/profile/SoundsSection';
 import { UpdateSection } from '../../components/profile/UpdateSection';
@@ -120,11 +122,11 @@ export default function MeTab() {
 
       {/* Avatar: initial only (no photos, the app has no file storage) */}
       <View style={[styles.section, styles.photoSection]}>
-        <View style={[styles.photo, styles.photoPlaceholder, { backgroundColor: themeColors.accent }]}>
+        <Shaped group="avatars" style={[styles.photo, styles.photoPlaceholder, { backgroundColor: themeColors.accent }]}>
           <Text style={[styles.photoInitial, { color: themeColors.buttonText }]}>
             {(profile?.username?.[0] ?? '?').toUpperCase()}
           </Text>
-        </View>
+        </Shaped>
       </View>
 
       {/* Name Section (optional display name, FR-02) */}
@@ -141,36 +143,40 @@ export default function MeTab() {
       {/* Username Section */}
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: themeColors.subText }]}>Username</Text>
-        <View style={[styles.usernameDisplay, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
+        <Shaped group="fields" style={[styles.usernameDisplay, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
           <Text style={[styles.currentUsername, { color: themeColors.accent }]}>
             @{profile?.username || 'User'}
           </Text>
-        </View>
+        </Shaped>
 
-        <TextInput
-          style={[styles.input, { backgroundColor: themeColors.inputBg, color: themeColors.text, borderColor: themeColors.border }]}
-          placeholder="New username"
-          placeholderTextColor={themeColors.subText}
-          value={newUsername}
-          onChangeText={setNewUsername}
-          autoCapitalize="none"
-          editable={!isChangingUsername}
-        />
+        <Shaped group="fields" style={[styles.input, { backgroundColor: themeColors.inputBg, borderColor: themeColors.border }]}>
+          <TextInput
+            style={[styles.inputText, { color: themeColors.text }]}
+            placeholder="New username"
+            placeholderTextColor={themeColors.subText}
+            value={newUsername}
+            onChangeText={setNewUsername}
+            autoCapitalize="none"
+            editable={!isChangingUsername}
+          />
+        </Shaped>
 
         {!canChangeUsername && (
-          <View style={styles.warningBox}>
+          <Shaped group="cards" style={styles.warningBox}>
             <Ionicons name="alert-circle" size={16} color="#FFC107" />
             <View style={styles.warningContent}>
               <Text style={styles.warningTitle}>Try Again Tomorrow</Text>
               <Text style={styles.warningText}>{timeUntilCanChange}</Text>
             </View>
-          </View>
+          </Shaped>
         )}
 
-        <TouchableOpacity
-          style={[
+        <ShapedPressable
+          group="buttons"
+          style={({ pressed }) => [
             styles.button,
             { backgroundColor: themeColors.accent },
+            { opacity: pressed ? 0.6 : 1 },
             (!canChangeUsername || isChangingUsername) && { opacity: 0.6 },
           ]}
           onPress={handleChangeUsername}
@@ -179,7 +185,7 @@ export default function MeTab() {
           <Text style={[styles.buttonText, { color: themeColors.buttonText }]}>
             {isChangingUsername ? 'Updating...' : 'Change Username (1x per day)'}
           </Text>
-        </TouchableOpacity>
+        </ShapedPressable>
       </View>
 
       {/* Sign-in email (FR-01) */}
@@ -191,7 +197,7 @@ export default function MeTab() {
       {/* Notifications Section */}
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: themeColors.subText }]}>Notifications</Text>
-        <View style={[styles.switchRow, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
+        <Shaped group="cards" style={[styles.switchRow, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.switchLabel, { color: themeColors.text }]}>Mute all messages</Text>
             <Text style={{ color: themeColors.subText, fontSize: 12 }}>
@@ -209,7 +215,7 @@ export default function MeTab() {
             onValueChange={(muted) => handleToggleNotifications(!muted)}
             trackColor={{ true: themeColors.accent, false: themeColors.border }}
           />
-        </View>
+        </Shaped>
       </View>
 
       {/* Ringtone, message tone and vibration */}
@@ -222,8 +228,9 @@ export default function MeTab() {
           {themeList.map((item) => {
             const isSelected = selectedTheme === item.id;
             return (
-              <TouchableOpacity
+              <ShapedPressable
                 key={item.id}
+                group="cards"
                 style={[
                   styles.themeOption,
                   { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border },
@@ -241,7 +248,7 @@ export default function MeTab() {
                 {isSelected && (
                   <Ionicons name="checkmark-circle" size={18} color={themeColors.accent} style={styles.checkIcon} />
                 )}
-              </TouchableOpacity>
+              </ShapedPressable>
             );
           })}
         </View>
@@ -250,12 +257,23 @@ export default function MeTab() {
       {/* Colour wheel: one hue over the theme, and the launcher icon to match */}
       <AccentSection />
 
+      {/* Silhouettes and Edges & angles: the outline of avatars, bubbles, buttons, fields, cards and badges */}
+      <SilhouettesSection />
+      <EdgesSection />
+
       {/* Logout Section */}
       <View style={styles.section}>
-        <TouchableOpacity style={[styles.logoutButton, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.danger }]} onPress={handleLogout}>
+        <ShapedPressable
+          group="buttons"
+          style={({ pressed }) => [
+            styles.logoutButton,
+            { backgroundColor: themeColors.cardBackground, borderColor: themeColors.danger, opacity: pressed ? 0.6 : 1 },
+          ]}
+          onPress={handleLogout}
+        >
           <Ionicons name="log-out" size={20} color={themeColors.danger} />
           <Text style={[styles.logoutText, { color: themeColors.danger }]}>Logout</Text>
-        </TouchableOpacity>
+        </ShapedPressable>
       </View>
 
       {/* Credit required by the licence of the animated emoji (CC BY 4.0) */}
@@ -304,8 +322,11 @@ const styles = StyleSheet.create({
   input: {
     padding: 12,
     marginBottom: 12,
-    fontSize: 16,
     borderWidth: 1,
+  },
+  inputText: {
+    fontSize: 16,
+    padding: 0,
   },
   warningBox: {
     flexDirection: 'row',

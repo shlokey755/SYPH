@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { useTheme } from '../hooks/themeContext';
 import { useIsOffline } from '../hooks/useOnlineStatus';
+import { Shaped } from './shapes/Shaped';
 
 interface Props {
   /** What the offline state means on this screen. */
@@ -16,7 +17,8 @@ export function OfflineBanner({ message }: Props) {
   if (!offline) return null;
 
   return (
-    <View
+    <Shaped
+      group="cards"
       accessibilityRole="alert"
       style={[styles.banner, { backgroundColor: themeColors.cardBackground, borderBottomColor: themeColors.border }]}
     >
@@ -24,7 +26,7 @@ export function OfflineBanner({ message }: Props) {
       <Text style={[styles.text, { color: themeColors.text }]} numberOfLines={2}>
         {message}
       </Text>
-    </View>
+    </Shaped>
   );
 }
 

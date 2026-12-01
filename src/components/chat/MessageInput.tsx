@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeColors } from '../../hooks/themeContext';
+import { Shaped, ShapedPressable } from '../shapes/Shaped';
 import { ReplyPreview } from '../../types';
 
 interface Props {
@@ -65,24 +66,27 @@ export function MessageInput({
 
       <View style={styles.row}>
         <Pressable onPress={onOpenGif} hitSlop={8} style={styles.iconButton} accessibilityLabel="GIFs">
-          <View style={[styles.gifBadge, { borderColor: colors.accent }]}>
+          <Shaped group="badges" style={[styles.gifBadge, { borderColor: colors.accent }]}>
             <Text style={[styles.gifText, { color: colors.accent }]}>GIF</Text>
-          </View>
+          </Shaped>
         </Pressable>
-        <TextInput
-          style={[styles.input, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
-          placeholder="Message"
-          placeholderTextColor={colors.subText}
-          value={text}
-          onChangeText={(value) => {
-            setText(value);
-            onTextChange?.(value);
-          }}
-          multiline
-          maxLength={4000}
-        />
+        <Shaped group="fields" style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+          <TextInput
+            style={[styles.inputText, { color: colors.text }]}
+            placeholder="Message"
+            placeholderTextColor={colors.subText}
+            value={text}
+            onChangeText={(value) => {
+              setText(value);
+              onTextChange?.(value);
+            }}
+            multiline
+            maxLength={4000}
+          />
+        </Shaped>
         {/* Stays pressable when the box is empty: a disabled button ignores a long press. */}
-        <Pressable
+        <ShapedPressable
+          group="buttons"
           onPress={submit}
           onLongPress={onOpenLocation}
           delayLongPress={350}
@@ -92,7 +96,7 @@ export function MessageInput({
           style={[styles.send, { backgroundColor: colors.accent }, !canSend && styles.sendIdle]}
         >
           <Ionicons name="send" size={18} color={colors.buttonText} />
-        </Pressable>
+        </ShapedPressable>
       </View>
     </View>
   );
@@ -104,7 +108,8 @@ const styles = StyleSheet.create({
   iconButton: { height: 42, justifyContent: 'center' },
   gifBadge: { borderWidth: 1.5, paddingHorizontal: 4, paddingVertical: 1 },
   gifText: { fontSize: 12, fontWeight: '800' },
-  input: { flex: 1, maxHeight: 120, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8, fontSize: 15 },
+  input: { flex: 1, maxHeight: 120, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
+  inputText: { fontSize: 15, padding: 0, maxHeight: 102 },
   send: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
   sendIdle: { opacity: 0.4 },
   replyBar: { flexDirection: 'row', alignItems: 'center', gap: 8, borderLeftWidth: 3, padding: 8 },

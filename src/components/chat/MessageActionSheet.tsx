@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeColors } from '../../hooks/themeContext';
 import { Message } from '../../types';
 import { isLegacyMediaType } from '../../utils/messageType';
+import { Shaped } from '../shapes/Shaped';
 
 export type MessageAction = 'reply' | 'copy' | 'forward' | 'deleteForMe' | 'deleteForEveryone';
 
@@ -39,7 +40,8 @@ export function MessageActionSheet({ message, isMine, colors, onSelect, onClose 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.backdrop} onPress={onClose}>
-        <View
+        <Shaped
+          group="cards"
           style={[
             styles.sheet,
             {
@@ -59,7 +61,7 @@ export function MessageActionSheet({ message, isMine, colors, onSelect, onClose 
               <Text style={[styles.label, { color: a.danger ? colors.danger : colors.text }]}>{a.label}</Text>
             </Pressable>
           ))}
-        </View>
+        </Shaped>
       </Pressable>
     </Modal>
   );

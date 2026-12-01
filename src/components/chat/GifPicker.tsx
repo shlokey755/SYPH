@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeColors } from '../../hooks/themeContext';
 import { hasGiphyKey, loadGifs, peekGifs } from '../../services/gifService';
 import { Gif } from '../../utils/gifs';
+import { Shaped } from '../shapes/Shaped';
 
 interface Props {
   visible: boolean;
@@ -79,15 +80,17 @@ export function GifPicker({ visible, colors, onPick, onClose }: Props) {
           <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Close">
             <Ionicons name="close" size={26} color={colors.text} />
           </Pressable>
-          <TextInput
-            style={[styles.input, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
-            placeholder="Search GIFs"
-            placeholderTextColor={colors.subText}
-            value={query}
-            onChangeText={setQuery}
-            autoCapitalize="none"
-            editable={hasGiphyKey}
-          />
+          <Shaped group="fields" style={[styles.inputBox, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+            <TextInput
+              style={[styles.input, { color: colors.text }]}
+              placeholder="Search GIFs"
+              placeholderTextColor={colors.subText}
+              value={query}
+              onChangeText={setQuery}
+              autoCapitalize="none"
+              editable={hasGiphyKey}
+            />
+          </Shaped>
         </View>
 
         {!hasGiphyKey ? (
@@ -147,7 +150,8 @@ export function GifPicker({ visible, colors, onPick, onClose }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderBottomWidth: 1 },
-  input: { flex: 1, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8, fontSize: 15 },
+  inputBox: { flex: 1, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
+  input: { fontSize: 15, padding: 0 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 8 },
   message: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
   hint: { fontSize: 13, textAlign: 'center' },

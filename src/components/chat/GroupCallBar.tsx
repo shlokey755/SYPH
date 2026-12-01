@@ -6,10 +6,11 @@
 
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { ThemeColors } from '../../hooks/themeContext';
 import { CallType } from '../../types';
 import { participantCountLabel } from '../../utils/groupCall';
+import { ShapedPressable } from '../shapes/Shaped';
 
 interface Props {
   type: CallType;
@@ -28,14 +29,15 @@ export function GroupCallBar({ type, count, colors, onJoin }: Props) {
         <Text style={[styles.title, { color: colors.text }]}>{kind} call in progress</Text>
         {count !== null && <Text style={[styles.sub, { color: colors.subText }]}>{participantCountLabel(count)}</Text>}
       </View>
-      <Pressable
+      <ShapedPressable
+        group="buttons"
         onPress={onJoin}
         accessibilityRole="button"
         accessibilityLabel={`Join the ${kind.toLowerCase()} call`}
         style={[styles.join, { backgroundColor: colors.accent }]}
       >
         <Text style={[styles.joinText, { color: colors.buttonText }]}>Join</Text>
-      </Pressable>
+      </ShapedPressable>
     </View>
   );
 }

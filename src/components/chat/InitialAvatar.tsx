@@ -5,8 +5,9 @@
  */
 
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { ThemeColors } from '../../hooks/themeContext';
+import { Shaped } from '../shapes/Shaped';
 
 interface Props {
   name: string;
@@ -19,7 +20,8 @@ export const initialOf = (name: string | undefined): string => (name?.trim() ? A
 
 export function InitialAvatar({ name, size, colors, ring }: Props) {
   return (
-    <View
+    <Shaped
+      group="avatars"
       style={[
         styles.box,
         {
@@ -32,7 +34,7 @@ export function InitialAvatar({ name, size, colors, ring }: Props) {
       ]}
     >
       <Text style={{ color: colors.buttonText, fontSize: Math.round(size * 0.45), fontWeight: '700' }}>{initialOf(name)}</Text>
-    </View>
+    </Shaped>
   );
 }
 

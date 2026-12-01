@@ -16,6 +16,7 @@ import React, { useMemo } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { InitialAvatar } from '../../components/chat/InitialAvatar';
+import { Shaped } from '../../components/shapes/Shaped';
 import { useAuth } from '../../hooks/useAuth';
 import { useCallLog } from '../../hooks/useCallLog';
 import { useProfiles } from '../../hooks/useProfiles';
@@ -50,9 +51,9 @@ export default function ContactScreen() {
     const tint = missed ? themeColors.danger : themeColors.text;
     return (
       <View style={[styles.row, { borderBottomColor: themeColors.border }]}>
-        <View style={[styles.rowIcon, { borderColor: missed ? themeColors.danger : themeColors.border }]}>
+        <Shaped group="badges" style={[styles.rowIcon, { borderColor: missed ? themeColors.danger : themeColors.border }]}>
           <Ionicons name={item.kind === 'video' ? 'videocam' : 'call'} size={20} color={tint} />
-        </View>
+        </Shaped>
         <View style={styles.rowText}>
           <Text style={[styles.rowTitle, { color: tint }]} numberOfLines={1}>
             {callTitle(item)}
@@ -95,7 +96,7 @@ export default function ContactScreen() {
         ) : null}
       </View>
 
-      <View style={[styles.field, { borderColor: themeColors.border, backgroundColor: themeColors.cardBackground }]}>
+      <Shaped group="cards" style={[styles.field, { borderColor: themeColors.border, backgroundColor: themeColors.cardBackground }]}>
         <Text style={[styles.fieldLabel, { color: themeColors.subText }]}>Email</Text>
         <Text
           selectable
@@ -104,7 +105,7 @@ export default function ContactScreen() {
         >
           {emailLine(email)}
         </Text>
-      </View>
+      </Shaped>
 
       <Text style={[styles.sectionTitle, { color: themeColors.subText }]}>Call history</Text>
       <FlatList

@@ -8,12 +8,13 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ThemeColors } from '../../hooks/themeContext';
+import { Shaped } from '../shapes/Shaped';
 
 export function DayChip({ label, colors }: { label: string; colors: ThemeColors }) {
   return (
-    <View style={[styles.chip, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
+    <Shaped group="badges" style={[styles.chip, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
       <Text style={[styles.label, { color: colors.subText }]}>{label.toUpperCase()}</Text>
-    </View>
+    </Shaped>
   );
 }
 

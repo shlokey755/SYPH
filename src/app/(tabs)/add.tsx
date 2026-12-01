@@ -35,6 +35,7 @@ import {
   View,
 } from 'react-native';
 
+import { Shaped, ShapedPressable } from '../../components/shapes/Shaped';
 import { useTheme } from '../../hooks/themeContext';
 
 import { useAuth } from '../../hooks/useAuth';
@@ -267,10 +268,9 @@ export default function AddTab() {
 
     return (
 
-      <View
-
+      <Shaped
+        group="cards"
         style={[
-
           styles.userCard,
 
           {
@@ -305,11 +305,9 @@ export default function AddTab() {
 
         >
 
-          <View style={[styles.avatarPlaceholder, { backgroundColor: themeColors.accent }]}>
-
+          <Shaped group="avatars" style={[styles.avatarPlaceholder, { backgroundColor: themeColors.accent }]}>
             <Text style={[styles.avatarText, { color: themeColors.buttonText }]}>{initial}</Text>
-
-          </View>
+          </Shaped>
 
 
 
@@ -331,22 +329,16 @@ export default function AddTab() {
 
         {selectedUsers.size === 0 ? (
 
-          <TouchableOpacity
-
-            style={[
-
+          <ShapedPressable
+            group="buttons"
+            style={({ pressed }) => [
               styles.addButton,
-
               { backgroundColor: themeColors.accent },
-
+              { opacity: pressed ? 0.6 : 1 },
               isLoading && { opacity: 0.6 },
-
             ]}
-
             onPress={() => handleAddSingleUser(item)}
-
             disabled={isLoading}
-
           >
 
             {isLoading ? (
@@ -356,29 +348,21 @@ export default function AddTab() {
             ) : (
 
               <Ionicons name="add" size={24} color={themeColors.buttonText} />
-
             )}
-
-          </TouchableOpacity>
+          </ShapedPressable>
 
         ) : (
 
-          <TouchableOpacity
-
-            style={[
-
+          <ShapedPressable
+            group="buttons"
+            style={({ pressed }) => [
               styles.addButton,
-
               isSelected
-
                 ? [styles.selectedButton, { borderColor: themeColors.accent }]
-
                 : { backgroundColor: 'transparent' },
-
+              { opacity: pressed ? 0.6 : 1 },
             ]}
-
             onPress={() => toggleUserSelection(item.uid)}
-
           >
 
             <Ionicons
@@ -388,17 +372,11 @@ export default function AddTab() {
               size={24}
 
               color={isSelected ? themeColors.accent : themeColors.subText}
-
             />
-
-          </TouchableOpacity>
-
+          </ShapedPressable>
         )}
-
-      </View>
-
+      </Shaped>
     );
-
   };
 
 
@@ -417,21 +395,9 @@ export default function AddTab() {
 
         {hasSelection && (
 
-          <Text
-
-            style={[
-
-              styles.selectionCount,
-
-              { backgroundColor: themeColors.accent, color: themeColors.buttonText },
-
-            ]}
-
-          >
-
-            {selectedUsers.size} selected
-
-          </Text>
+          <Shaped group="badges" style={[styles.selectionCount, { backgroundColor: themeColors.accent }]}>
+            <Text style={[styles.selectionCountText, { color: themeColors.buttonText }]}>{selectedUsers.size} selected</Text>
+          </Shaped>
 
         )}
 
@@ -441,10 +407,9 @@ export default function AddTab() {
 
       {/* Search Bar */}
 
-      <View
-
+      <Shaped
+        group="fields"
         style={[
-
           styles.searchContainer,
 
           {
@@ -492,12 +457,9 @@ export default function AddTab() {
           >
 
             <Ionicons name="close" size={20} color={themeColors.subText} />
-
           </TouchableOpacity>
-
         ) : null}
-
-      </View>
+      </Shaped>
 
 
 
@@ -585,12 +547,10 @@ export default function AddTab() {
 
         >
 
-          <TouchableOpacity
-
-            style={[styles.groupChatButton, { backgroundColor: themeColors.accent }]}
-
+          <ShapedPressable
+            group="buttons"
+            style={({ pressed }) => [styles.groupChatButton, { backgroundColor: themeColors.accent, opacity: pressed ? 0.6 : 1 }]}
             onPress={() => setShowGroupNameModal(true)}
-
           >
 
             <Ionicons name="people" size={20} color={themeColors.buttonText} />
@@ -598,10 +558,8 @@ export default function AddTab() {
             <Text style={[styles.groupChatButtonText, { color: themeColors.buttonText }]}>
 
               Create Group Chat ({selectedUsers.size})
-
             </Text>
-
-          </TouchableOpacity>
+          </ShapedPressable>
 
         </View>
 
@@ -625,16 +583,12 @@ export default function AddTab() {
 
         <View style={styles.modalOverlay}>
 
-          <View
-
+          <Shaped
+            group="cards"
             style={[
-
               styles.modalContent,
-
               { backgroundColor: themeColors.cardBackground },
-
             ]}
-
           >
 
             <Text style={[styles.modalTitle, { color: themeColors.text }]}>
@@ -643,56 +597,42 @@ export default function AddTab() {
 
             </Text>
 
-            <TextInput
-
+            <Shaped
+              group="fields"
               style={[
-
                 styles.modalInput,
-
                 {
-
                   backgroundColor: themeColors.inputBg,
-
-                  color: themeColors.text,
-
                   borderColor: themeColors.border,
-
                 },
-
               ]}
-
-              placeholder="Enter group name or leave blank"
-
-              placeholderTextColor={themeColors.subText}
-
-              value={groupName}
-
-              onChangeText={setGroupName}
-
-            />
+            >
+              <TextInput
+                style={[styles.modalInputText, { color: themeColors.text }]}
+                placeholder="Enter group name or leave blank"
+                placeholderTextColor={themeColors.subText}
+                value={groupName}
+                onChangeText={setGroupName}
+              />
+            </Shaped>
 
             <View style={styles.modalButtonsContainer}>
 
-              <TouchableOpacity
-
-                style={[styles.modalCancelButton, { backgroundColor: themeColors.inputBg }]}
-
+              <ShapedPressable
+                group="buttons"
+                style={({ pressed }) => [styles.modalCancelButton, { backgroundColor: themeColors.inputBg, opacity: pressed ? 0.6 : 1 }]}
                 onPress={() => setShowGroupNameModal(false)}
-
               >
 
                 <Text style={[styles.modalCancelButtonText, { color: themeColors.subText }]}>
 
                   Cancel
-
                 </Text>
+              </ShapedPressable>
 
-              </TouchableOpacity>
-
-              <TouchableOpacity
-
-                style={[styles.modalCreateButton, { backgroundColor: themeColors.accent }]}
-
+              <ShapedPressable
+                group="buttons"
+                style={({ pressed }) => [styles.modalCreateButton, { backgroundColor: themeColors.accent, opacity: pressed ? 0.6 : 1 }]}
                 onPress={() => {
 
                   setShowGroupNameModal(false);
@@ -706,17 +646,11 @@ export default function AddTab() {
                 <Text style={[styles.modalCreateButtonText, { color: themeColors.buttonText }]}>
 
                   Create
-
                 </Text>
-
-              </TouchableOpacity>
-
+              </ShapedPressable>
             </View>
-
-          </View>
-
+          </Shaped>
         </View>
-
       </Modal>
 
     </View>
@@ -762,16 +696,12 @@ const styles = StyleSheet.create({
   },
 
   selectionCount: {
-
     paddingHorizontal: 12,
-
     paddingVertical: 6,
-
-
+  },
+  selectionCountText: {
     fontWeight: '600',
-
     fontSize: 12,
-
   },
 
   searchContainer: {
@@ -1026,16 +956,13 @@ const styles = StyleSheet.create({
   },
 
   modalInput: {
-
     padding: 12,
-
-
     marginBottom: 15,
-
-    fontSize: 14,
-
     borderWidth: 1,
-
+  },
+  modalInputText: {
+    fontSize: 14,
+    padding: 0,
   },
 
   modalButtonsContainer: {

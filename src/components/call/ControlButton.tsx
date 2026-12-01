@@ -5,8 +5,9 @@
 
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useTheme } from '../../hooks/themeContext';
+import { ShapedPressable } from '../shapes/Shaped';
 
 interface Props {
   icon: keyof typeof Ionicons.glyphMap;
@@ -18,7 +19,8 @@ interface Props {
 export function ControlButton({ icon, label, active, onPress }: Props) {
   const { themeColors } = useTheme();
   return (
-    <Pressable
+    <ShapedPressable
+      group="buttons"
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: !!active }}
@@ -29,7 +31,7 @@ export function ControlButton({ icon, label, active, onPress }: Props) {
       ]}
     >
       <Ionicons name={icon} size={24} color={active ? themeColors.buttonText : themeColors.text} />
-    </Pressable>
+    </ShapedPressable>
   );
 }
 

@@ -21,6 +21,7 @@ import React, {
   useState,
 } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ShapedPressable } from '../components/shapes/Shaped';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from './themeContext';
 
@@ -156,7 +157,8 @@ function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: str
         transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [-16, 0] }) }],
       }}
     >
-      <Pressable
+      <ShapedPressable
+        group="cards"
         accessibilityRole="alert"
         onPress={() => {
           toast.onPress?.();
@@ -190,7 +192,7 @@ function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: str
         <Pressable onPress={() => onDismiss(toast.id)} hitSlop={10}>
           <Ionicons name="close" size={18} color={themeColors.subText} />
         </Pressable>
-      </Pressable>
+      </ShapedPressable>
     </Animated.View>
   );
 }

@@ -6,6 +6,7 @@ import { ThemeColors } from '../../hooks/themeContext';
 import { useProfiles } from '../../hooks/useProfiles';
 import { Conversation } from '../../types';
 import { getConversationTitle, getOtherParticipant } from '../../utils/conversation';
+import { Shaped } from '../shapes/Shaped';
 
 interface Props {
   visible: boolean;
@@ -52,11 +53,11 @@ export function ForwardPicker({ visible, conversations, myUid, colors, onPick, o
                   pressed && { backgroundColor: colors.cardBackground },
                 ]}
               >
-                <View style={[styles.avatar, { backgroundColor: colors.accent }]}>
+                <Shaped group="avatars" style={[styles.avatar, { backgroundColor: colors.accent }]}>
                   <Text style={[styles.avatarText, { color: colors.buttonText }]}>
                     {title[0]?.toUpperCase() ?? '?'}
                   </Text>
-                </View>
+                </Shaped>
                 <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
                   {title}
                 </Text>

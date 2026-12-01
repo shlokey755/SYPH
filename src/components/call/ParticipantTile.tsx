@@ -11,6 +11,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { MediaStream } from 'react-native-webrtc';
 import { useTheme } from '../../hooks/themeContext';
 import { getWebRTC } from '../../services/webrtc';
+import { Shaped } from '../shapes/Shaped';
 
 interface Props {
   name: string;
@@ -34,7 +35,8 @@ export function ParticipantTile({ name, stream, mode, muted, caption, mirror, wi
 
   return (
     <View style={{ width, height, padding: TILE_GAP }}>
-      <View
+      <Shaped
+        group="cards"
         style={[styles.tile, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}
         accessibilityLabel={muted ? `${name}, muted` : name}
       >
@@ -42,14 +44,15 @@ export function ParticipantTile({ name, stream, mode, muted, caption, mirror, wi
           <RTCView streamURL={stream!.toURL()} style={StyleSheet.absoluteFill} objectFit="cover" mirror={mirror} zOrder={0} />
         ) : (
           <View style={styles.panel}>
-            <View
+            <Shaped
+              group="avatars"
               style={[
                 styles.avatar,
                 { width: avatar, height: avatar, borderColor: themeColors.accent },
               ]}
             >
               <Text style={[styles.initial, { color: themeColors.accent, fontSize: avatar * 0.45 }]}>{initial}</Text>
-            </View>
+            </Shaped>
             <Text style={[styles.name, { color: themeColors.text }]} numberOfLines={1}>
               {name}
             </Text>
@@ -59,20 +62,20 @@ export function ParticipantTile({ name, stream, mode, muted, caption, mirror, wi
 
         <View style={styles.badges}>
           {muted && (
-            <View style={styles.badge} accessibilityLabel={`${name} is muted`}>
+            <Shaped group="badges" style={styles.badge} accessibilityLabel={`${name} is muted`}>
               <Ionicons name="mic-off" size={16} color="#FFFFFF" />
-            </View>
+            </Shaped>
           )}
           {showVideo && (
-            <View style={styles.namePill}>
+            <Shaped group="badges" style={styles.namePill}>
               <Text style={styles.namePillText} numberOfLines={1}>
                 {name}
               </Text>
               {!!caption && <Text style={styles.namePillText}> · {caption}</Text>}
-            </View>
+            </Shaped>
           )}
         </View>
-      </View>
+      </Shaped>
     </View>
   );
 }
