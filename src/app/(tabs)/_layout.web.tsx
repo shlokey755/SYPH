@@ -74,7 +74,10 @@ export default function TabsLayout() {
           shadowOpacity: 0.35,
           shadowRadius: 8,
           shadowOffset: { width: 0, height: -3 },
-          height: 64 + insets.bottom,
+          // Not a fixed height: the bar grows with its labels. Fixed at 64 it squeezed a label to half a line in Chrome for Android
+          // (only the top of the letters showed under the icon), and cut it again whenever the phone's font size is large.
+          height: 'auto',
+          minHeight: 74 + insets.bottom,
           paddingBottom: insets.bottom > 0 ? insets.bottom : 8,
           paddingTop: 9,
         },
@@ -85,6 +88,8 @@ export default function TabsLayout() {
           fontSize: 12,
           letterSpacing: 1.2,
           textTransform: 'uppercase',
+          // A label keeps its whole height. If space ever runs short it hangs out of the bar rather than being squeezed to a sliver.
+          flexShrink: 0,
         },
       }}
     >
