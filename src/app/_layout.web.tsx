@@ -22,7 +22,9 @@ import { useSplashGate } from '../hooks/useSplashGate';
 import { UserSettingsProvider } from '../hooks/useUserSettings';
 import { restoreLiveShares } from '../services/liveLocationManager';
 import { installPushGateway } from '../services/pushGateway';
+import { startPwa } from '../services/pwa';
 import { keepSplashVisible } from '../services/splashService';
+import { installViewportFit } from '../services/viewportFit';
 import { vintage } from '../theme/colors';
 import { useMapFonts } from '../theme/fonts';
 import { showDialog } from '../utils/dialogQueue';
@@ -43,6 +45,14 @@ if (typeof window !== 'undefined') {
     gatewayUrl: process.env.EXPO_PUBLIC_PUSH_GATEWAY_URL || undefined,
     getToken: async () => (await auth.currentUser?.getIdToken()) ?? null,
   });
+
+  // The installed app (services/pwa.ts): the browser's offer to install is kept for the Me tab, and a production build starts the
+  // service worker that keeps SYPH's files on the device. Read as a literal so Expo can inline it at build time.
+  startPwa(window, { production: process.env.NODE_ENV === 'production' });
+
+  // iOS leaves the page as tall as it was when the keyboard opens and slides it up; this keeps the title bar in sight and the
+  // message box right above the keys (services/viewportFit.ts).
+  installViewportFit(window);
 }
 
 // Every navigator paints its screens with the navigation theme's background, a pale grey by default, which would hide the map the

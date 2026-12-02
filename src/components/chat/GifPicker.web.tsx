@@ -156,7 +156,7 @@ export function GifPicker({ visible, colors, onPick, onClose }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderBottomWidth: 1 },
-  input: { flex: 1, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8, fontSize: 15 },
+  input: { flex: 1, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8, fontSize: 16 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 8 },
   message: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
   hint: { fontSize: 13, textAlign: 'center' },

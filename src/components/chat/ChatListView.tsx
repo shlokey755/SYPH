@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
   trail: { marginHorizontal: 18, marginTop: 2 },
   searchWrap: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 10 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
-  searchInput: { flex: 1, fontSize: 15, paddingVertical: 9 },
+  searchInput: { flex: 1, fontSize: 16, paddingVertical: 9 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
   empty: { alignItems: 'center', gap: 6, paddingHorizontal: 26, paddingVertical: 14 },
   emptyTitle: { fontSize: 26, lineHeight: 32, textAlign: 'center' },
