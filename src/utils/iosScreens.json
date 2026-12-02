@@ -1,0 +1,134 @@
+[
+  {
+    "name": "iphone-440x956",
+    "width": 440,
+    "height": 956,
+    "ratio": 3
+  },
+  {
+    "name": "iphone-420x912",
+    "width": 420,
+    "height": 912,
+    "ratio": 3
+  },
+  {
+    "name": "iphone-402x874",
+    "width": 402,
+    "height": 874,
+    "ratio": 3
+  },
+  {
+    "name": "iphone-430x932",
+    "width": 430,
+    "height": 932,
+    "ratio": 3
+  },
+  {
+    "name": "iphone-393x852",
+    "width": 393,
+    "height": 852,
+    "ratio": 3
+  },
+  {
+    "name": "iphone-428x926",
+    "width": 428,
+    "height": 926,
+    "ratio": 3
+  },
+  {
+    "name": "iphone-390x844",
+    "width": 390,
+    "height": 844,
+    "ratio": 3
+  },
+  {
+    "name": "iphone-414x896-x3",
+    "width": 414,
+    "height": 896,
+    "ratio": 3
+  },
+  {
+    "name": "iphone-414x896-x2",
+    "width": 414,
+    "height": 896,
+    "ratio": 2
+  },
+  {
+    "name": "iphone-375x812",
+    "width": 375,
+    "height": 812,
+    "ratio": 3
+  },
+  {
+    "name": "iphone-414x736",
+    "width": 414,
+    "height": 736,
+    "ratio": 3
+  },
+  {
+    "name": "iphone-375x667",
+    "width": 375,
+    "height": 667,
+    "ratio": 2
+  },
+  {
+    "name": "iphone-320x568",
+    "width": 320,
+    "height": 568,
+    "ratio": 2
+  },
+  {
+    "name": "ipad-1032x1376",
+    "width": 1032,
+    "height": 1376,
+    "ratio": 2
+  },
+  {
+    "name": "ipad-1024x1366",
+    "width": 1024,
+    "height": 1366,
+    "ratio": 2
+  },
+  {
+    "name": "ipad-834x1210",
+    "width": 834,
+    "height": 1210,
+    "ratio": 2
+  },
+  {
+    "name": "ipad-834x1194",
+    "width": 834,
+    "height": 1194,
+    "ratio": 2
+  },
+  {
+    "name": "ipad-820x1180",
+    "width": 820,
+    "height": 1180,
+    "ratio": 2
+  },
+  {
+    "name": "ipad-834x1112",
+    "width": 834,
+    "height": 1112,
+    "ratio": 2
+  },
+  {
+    "name": "ipad-810x1080",
+    "width": 810,
+    "height": 1080,
+    "ratio": 2
+  },
+  {
+    "name": "ipad-768x1024",
+    "width": 768,
+    "height": 1024,
+    "ratio": 2
+  },
+  {
+    "name": "ipad-744x1133",
+    "width": 744,
+    "height": 1133,
+    "ratio": 2
+  }
+]

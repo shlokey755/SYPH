@@ -31,6 +31,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useUserProfile } from '../../hooks/useUserProfile';
 import { useUserSettings } from '../../hooks/useUserSettings';
 import { AccountEmailSection } from '../../components/profile/AccountEmailSection';
+import { InstallSection } from '../../components/profile/InstallSection';
 import { SoundsSection } from '../../components/profile/SoundsSection';
 import { UpdateSection } from '../../components/profile/UpdateSection';
 import { NameSection } from '../../components/profile/NameSection';
@@ -281,6 +282,9 @@ function MeScreen({ attempt, onRetry }: { attempt: number; onRetry: () => void }
 
         {/* App update: active only when a new update arrives */}
         <UpdateSection />
+
+        {/* Put SYPH on the Home Screen (shown only where it can be, and not once it is) */}
+        <InstallSection />
 
         {/* Notifications Section */}
         <View style={styles.section}>
