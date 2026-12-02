@@ -28,6 +28,17 @@
       android:exported="false"
       android:foregroundServiceType="microphone" />
 
+    <!-- Where a chat in the app icon's long-press menu lands: hands the chat's link to the enabled entry point of SYPH (the app
+         icon switch turns the main screen off and an alias on) and closes without being drawn. Never switched, so an entry can always
+         name it. Exported because some launchers start shortcuts as themselves. -->
+    <activity
+      android:name="expo.modules.syphcallservice.ChatShortcutActivity"
+      android:exported="true"
+      android:taskAffinity=""
+      android:excludeFromRecents="true"
+      android:noHistory="true"
+      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
     <!-- Transparent theme: opened by the notification's Accept / Decline buttons it acts and closes without being drawn. -->
     <activity
       android:name="expo.modules.syphcallservice.IncomingCallActivity"

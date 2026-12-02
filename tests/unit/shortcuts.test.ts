@@ -135,6 +135,40 @@ describe('wiring', () => {
     assert.equal(existsSync('plugins/withAppShortcuts.js'), false);
   });
 
+  // The app icon switch (services/appIconService.ts) enables one alias of the main screen and DISABLES the one enabled before,
+  // which at first is MainActivity itself. A menu entry that names a disabled component opens nothing, and one published before
+  // the switch keeps naming it, so the entries must open a component of their own that is never switched.
+  describe('a tap on a chat in the icon menu', () => {
+    const native = 'modules/syph-call-service/android/src/main';
+    const entries = readFileSync(`${native}/java/expo/modules/syphcallservice/ChatShortcuts.kt`, 'utf8');
+    const handOff = readFileSync(`${native}/java/expo/modules/syphcallservice/ChatShortcutActivity.kt`, 'utf8');
+    const manifest = readFileSync(`${native}/AndroidManifest.xml`, 'utf8');
+    const code = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+    it('opens the hand-off screen, never the main screen by name', () => {
+      assert.match(code(entries), /\.setClassName\(packageName, ChatShortcutActivity::class\.java\.name\)/);
+      assert.doesNotMatch(code(entries), /MainActivity/);
+    });
+
+    it('is declared, exported, never drawn and not kept in the recent apps', () => {
+      const declared = manifest.match(/<activity\s[^>]*ChatShortcutActivity"[^>]*\/>/)?.[0] ?? '';
+      assert.match(declared, /android:exported="true"/);
+      assert.match(declared, /android:noHistory="true"/);
+      assert.match(declared, /android:excludeFromRecents="true"/);
+      assert.match(declared, /Theme\.Translucent/);
+      assert.doesNotMatch(declared, /android:enabled="false"/);
+    });
+
+    it('passes the link to whichever entry point is enabled when it is tapped, and closes', () => {
+      const body = code(handOff);
+      assert.match(body, /getLaunchIntentForPackage\(packageName\)\?\.component/);
+      assert.match(body, /Intent\(Intent\.ACTION_VIEW, link\)\.setComponent\(launcher\)/);
+      assert.match(body, /FLAG_ACTIVITY_NEW_TASK or Intent\.FLAG_ACTIVITY_SINGLE_TOP/);
+      assert.doesNotMatch(body, /CLEAR_TASK|CLEAR_TOP/);
+      assert.match(body, /openChat\(intent\)\s*finish\(\)/);
+    });
+  });
+
   it('asks native for exactly the functions the module defines', () => {
     const module = readFileSync('modules/syph-call-service/android/src/main/java/expo/modules/syphcallservice/SyphCallServiceModule.kt', 'utf8');
     const service = readFileSync('src/services/chatShortcuts.ts', 'utf8');
