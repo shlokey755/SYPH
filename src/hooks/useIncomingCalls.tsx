@@ -21,8 +21,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Modal, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Shaped, ShapedPressable } from '../components/shapes/Shaped';
 import { buzz, stopBuzz } from '../services/alertSounds';
 import { getAlertPrefs } from '../services/alertPrefsStore';
 import { startRinging, stopRinging } from '../services/callAudio';
@@ -395,9 +396,9 @@ function IncomingCallOverlay({
         ]}
       >
         <View style={styles.who}>
-          <View style={[styles.avatar, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.accent }]}>
+          <Shaped group="avatars" style={[styles.avatar, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.accent }]}>
             <Text style={[styles.initial, { color: themeColors.accent }]}>{initial}</Text>
-          </View>
+          </Shaped>
           <Text style={[styles.name, { color: themeColors.text }]} numberOfLines={1}>
             {ring.name}
           </Text>
@@ -406,26 +407,28 @@ function IncomingCallOverlay({
 
         <View style={styles.actions}>
           <View style={styles.action}>
-            <Pressable
+            <ShapedPressable
+              group="buttons"
               accessibilityRole="button"
               accessibilityLabel="Decline call"
               onPress={onDecline}
               style={[styles.round, { backgroundColor: themeColors.danger }]}
             >
               <Ionicons name="call" size={30} color="#FFFFFF" style={styles.hangUpIcon} />
-            </Pressable>
+            </ShapedPressable>
             <Text style={[styles.label, { color: themeColors.subText }]}>Decline</Text>
           </View>
 
           <View style={styles.action}>
-            <Pressable
+            <ShapedPressable
+              group="buttons"
               accessibilityRole="button"
               accessibilityLabel="Accept call"
               onPress={onAccept}
               style={[styles.round, { backgroundColor: ACCEPT_GREEN }]}
             >
               <Ionicons name={isVideo ? 'videocam' : 'call'} size={30} color="#FFFFFF" />
-            </Pressable>
+            </ShapedPressable>
             <Text style={[styles.label, { color: themeColors.subText }]}>Accept</Text>
           </View>
         </View>

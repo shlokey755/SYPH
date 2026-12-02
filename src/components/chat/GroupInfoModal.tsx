@@ -23,6 +23,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useUserSearch } from '../../hooks/useUserSearch';
 import * as chat from '../../services/chatService';
 import { Conversation } from '../../types';
+import { Shaped, ShapedPressable } from '../shapes/Shaped';
 
 interface Props {
   visible: boolean;
@@ -144,21 +145,24 @@ export function GroupInfoModal({ visible, conversation, myUid, colors, onClose, 
                 <View style={styles.section}>
                   <Text style={[styles.sectionTitle, { color: colors.subText }]}>Group name</Text>
                   <View style={styles.row}>
-                    <TextInput
-                      style={[styles.input, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
-                      placeholder={conversation.groupName ?? 'New name'}
-                      placeholderTextColor={colors.subText}
-                      value={name}
-                      onChangeText={setName}
-                      maxLength={40}
-                    />
-                    <Pressable
+                    <Shaped group="fields" style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+                      <TextInput
+                        style={[styles.inputText, { color: colors.text }]}
+                        placeholder={conversation.groupName ?? 'New name'}
+                        placeholderTextColor={colors.subText}
+                        value={name}
+                        onChangeText={setName}
+                        maxLength={40}
+                      />
+                    </Shaped>
+                    <ShapedPressable
+                      group="buttons"
                       onPress={handleRename}
                       disabled={!name.trim() || busy}
                       style={[styles.button, { backgroundColor: colors.accent }, (!name.trim() || busy) && { opacity: 0.4 }]}
                     >
                       <Text style={{ color: colors.buttonText, fontWeight: '700' }}>Save</Text>
-                    </Pressable>
+                    </ShapedPressable>
                   </View>
                 </View>
               )}
@@ -166,14 +170,16 @@ export function GroupInfoModal({ visible, conversation, myUid, colors, onClose, 
               {isCreator && (
                 <View style={styles.section}>
                   <Text style={[styles.sectionTitle, { color: colors.subText }]}>Add members</Text>
-                  <TextInput
-                    style={[styles.input, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
-                    placeholder="Search username"
-                    placeholderTextColor={colors.subText}
-                    value={search}
-                    onChangeText={handleSearch}
-                    autoCapitalize="none"
-                  />
+                  <Shaped group="fields" style={[styles.input, styles.inputFull, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+                    <TextInput
+                      style={[styles.inputText, { color: colors.text }]}
+                      placeholder="Search username"
+                      placeholderTextColor={colors.subText}
+                      value={search}
+                      onChangeText={handleSearch}
+                      autoCapitalize="none"
+                    />
+                  </Shaped>
                   {isSearching && <ActivityIndicator style={{ marginTop: 8 }} color={colors.accent} />}
                   {candidates.map((u) => (
                     <Pressable
@@ -196,11 +202,11 @@ export function GroupInfoModal({ visible, conversation, myUid, colors, onClose, 
           }
           renderItem={({ item }) => (
             <View style={[styles.member, { borderBottomColor: colors.border }]}>
-              <View style={[styles.avatar, { backgroundColor: colors.accent }]}>
+              <Shaped group="avatars" style={[styles.avatar, { backgroundColor: colors.accent }]}>
                 <Text style={{ color: colors.buttonText, fontWeight: '700' }}>
                   {item.username[0]?.toUpperCase() ?? '?'}
                 </Text>
-              </View>
+              </Shaped>
               <Text style={[styles.memberName, { color: colors.text }]} numberOfLines={1}>
                 {item.username}
                 {item.uid === myUid ? ' (you)' : ''}
@@ -221,10 +227,10 @@ export function GroupInfoModal({ visible, conversation, myUid, colors, onClose, 
                 You created this group, so you can't leave it. Remove members or delete the chat from your list.
               </Text>
             ) : (
-              <Pressable onPress={handleLeave} disabled={busy} style={[styles.leave, { borderColor: colors.danger }]}>
+              <ShapedPressable group="buttons" onPress={handleLeave} disabled={busy} style={[styles.leave, { borderColor: colors.danger }]}>
                 <Ionicons name="exit-outline" size={20} color={colors.danger} />
                 <Text style={{ color: colors.danger, fontWeight: '700' }}>Leave group</Text>
-              </Pressable>
+              </ShapedPressable>
             )
           }
         />
@@ -241,7 +247,9 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', marginBottom: 8 },
   membersTitle: { paddingHorizontal: 16, paddingTop: 20 },
   row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  input: { flex: 1, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
+  input: { flex: 1, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10 },
+  inputFull: { flex: 0 },
+  inputText: { fontSize: 15, padding: 0 },
   button: { paddingHorizontal: 16, paddingVertical: 11 },
   member: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   avatar: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },

@@ -21,6 +21,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../hooks/themeContext';
+import { Shaped, ShapedPressable } from '../shapes/Shaped';
 import { useAuth } from '../../hooks/useAuth';
 import { SearchResult, useUserSearch } from '../../hooks/useUserSearch';
 import { addableResults, Candidate, limitText, togglePick } from '../../utils/callUpgrade';
@@ -112,7 +113,8 @@ export function AddPeopleSheet({ visible, onClose, limit, excludeUids, onConfirm
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={styles.scrim} onPress={close} accessibilityLabel="Close" />
-        <View
+        <Shaped
+          group="cards"
           style={[
             styles.sheet,
             { backgroundColor: themeColors.background, borderColor: themeColors.border, paddingBottom: insets.bottom + 16 },
@@ -128,23 +130,26 @@ export function AddPeopleSheet({ visible, onClose, limit, excludeUids, onConfirm
             Adding someone turns this call into a group call. A group chat is made with everyone.
           </Text>
 
-          <TextInput
-            value={term}
-            onChangeText={setTerm}
-            placeholder="Search username"
-            placeholderTextColor={themeColors.subText}
-            autoCapitalize="none"
-            autoCorrect={false}
-            editable={!busy}
-            style={[styles.input, { color: themeColors.text, backgroundColor: themeColors.inputBg, borderColor: themeColors.border }]}
-          />
+          <Shaped group="fields" style={[styles.input, { backgroundColor: themeColors.inputBg, borderColor: themeColors.border }]}>
+            <TextInput
+              value={term}
+              onChangeText={setTerm}
+              placeholder="Search username"
+              placeholderTextColor={themeColors.subText}
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!busy}
+              style={[styles.inputText, { color: themeColors.text }]}
+            />
+          </Shaped>
           <Text style={[styles.limit, { color: themeColors.subText }]}>{limitText(picked.length, limit)}</Text>
 
           {picked.length > 0 && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               {picked.map((person) => (
-                <Pressable
+                <ShapedPressable
                   key={person.uid}
+                  group="badges"
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${person.username}`}
                   onPress={() => toggle(person)}
@@ -153,7 +158,7 @@ export function AddPeopleSheet({ visible, onClose, limit, excludeUids, onConfirm
                 >
                   <Text style={[styles.chipText, { color: themeColors.text }]}>{person.username}</Text>
                   <Ionicons name="close" size={14} color={themeColors.subText} />
-                </Pressable>
+                </ShapedPressable>
               ))}
             </ScrollView>
           )}
@@ -174,9 +179,9 @@ export function AddPeopleSheet({ visible, onClose, limit, excludeUids, onConfirm
                   disabled={busy}
                   style={[styles.row, { borderBottomColor: themeColors.border }]}
                 >
-                  <View style={[styles.avatar, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
+                  <Shaped group="avatars" style={[styles.avatar, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
                     <Text style={[styles.initial, { color: themeColors.accent }]}>{person.username.charAt(0).toUpperCase()}</Text>
-                  </View>
+                  </Shaped>
                   <View style={styles.names}>
                     <Text style={[styles.username, { color: themeColors.text }]} numberOfLines={1}>
                       {person.displayName ?? person.username}
@@ -203,7 +208,8 @@ export function AddPeopleSheet({ visible, onClose, limit, excludeUids, onConfirm
             </Text>
           )}
 
-          <Pressable
+          <ShapedPressable
+            group="buttons"
             accessibilityRole="button"
             accessibilityState={{ disabled: picked.length === 0 || busy }}
             onPress={start}
@@ -217,8 +223,8 @@ export function AddPeopleSheet({ visible, onClose, limit, excludeUids, onConfirm
                 {picked.length === 0 ? 'Pick someone to add' : `Start group call (${picked.length + 2})`}
               </Text>
             )}
-          </Pressable>
-        </View>
+          </ShapedPressable>
+        </Shaped>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -238,7 +244,8 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: '600' },
   closeHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   note: { fontSize: 13, marginBottom: 12 },
-  input: { borderWidth: 1, paddingHorizontal: 14, height: 46, fontSize: 16 },
+  input: { borderWidth: 1, paddingHorizontal: 14, height: 46, justifyContent: 'center' },
+  inputText: { fontSize: 16, padding: 0 },
   limit: { fontSize: 12, marginTop: 6, marginBottom: 8 },
   chips: { gap: 8, paddingBottom: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, paddingHorizontal: 12, height: 32 },

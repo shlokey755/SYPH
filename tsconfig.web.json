@@ -44,6 +44,8 @@
     "src/components/profile/NameSection.tsx",
     "src/components/profile/SoundsSection.tsx",
     "src/components/profile/UpdateSection.tsx",
+    "src/components/shapes/Shaped.tsx",
+    "src/hooks/shapeContext.tsx",
     "src/hooks/themeContext.tsx",
     "src/hooks/toastNotifications.tsx",
     "src/services/callAudio.ts",

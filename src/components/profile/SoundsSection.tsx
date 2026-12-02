@@ -10,7 +10,7 @@
  */
 
 import React, { useEffect } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Switch, Text, View } from 'react-native';
 import { useTheme } from '../../hooks/themeContext';
 import { buzz } from '../../services/alertSounds';
 import { setAlertPrefs, useAlertPrefs } from '../../services/alertPrefsStore';
@@ -18,6 +18,7 @@ import { getActiveCall } from '../../services/activeCallStore';
 import { startRinging, stopRinging } from '../../services/callAudio';
 import { playPhoneMessageSound } from '../../services/callOverlay';
 import { MESSAGE_BUZZ_PATTERN, ringPlan, TOUCH_TICK_MS } from '../../utils/alertPrefs';
+import { Shaped, ShapedPressable } from '../shapes/Shaped';
 
 /** How long the ringtone test plays. */
 const PREVIEW_SECONDS = 3;
@@ -43,20 +44,21 @@ export function SoundsSection() {
 
   const row = [styles.row, { borderColor: themeColors.border }];
   const testButton = (label: string, onPress: () => void) => (
-    <Pressable
+    <ShapedPressable
+      group="buttons"
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
       style={[styles.button, { borderColor: themeColors.accent }]}
     >
       <Text style={[styles.buttonText, { color: themeColors.accent }]}>Test</Text>
-    </Pressable>
+    </ShapedPressable>
   );
 
   return (
     <View style={styles.section}>
       <Text style={[styles.title, { color: themeColors.subText }]}>Sounds & vibration</Text>
-      <View style={[styles.card, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
+      <Shaped group="cards" style={[styles.card, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
         <View style={row}>
           <View style={styles.grow}>
             <Text style={[styles.label, { color: themeColors.text }]}>Vibration</Text>
@@ -110,16 +112,17 @@ export function SoundsSection() {
             SYPH uses the sounds you chose in your phone's settings, with SYPH open or closed. Change them there; the silent and
             vibrate modes of the phone are respected.
           </Text>
-          <Pressable
+          <ShapedPressable
+            group="buttons"
             accessibilityRole="button"
             accessibilityLabel="Open the phone's sound settings"
             onPress={openPhoneSoundSettings}
             style={[styles.button, styles.settingsButton, { borderColor: themeColors.accent }]}
           >
             <Text style={[styles.buttonText, { color: themeColors.accent }]}>Open phone sound settings</Text>
-          </Pressable>
+          </ShapedPressable>
         </View>
-      </View>
+      </Shaped>
     </View>
   );
 }

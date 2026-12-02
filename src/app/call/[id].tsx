@@ -19,6 +19,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddPeopleSheet } from '../../components/call/AddPeopleSheet';
 import { ControlButton } from '../../components/call/ControlButton';
+import { Shaped, ShapedPressable } from '../../components/shapes/Shaped';
 import { useTheme } from '../../hooks/themeContext';
 import { useAuth } from '../../hooks/useAuth';
 import { getActiveCall, releaseCall, startCall, useActiveCall, useDirectSession, DirectSession } from '../../services/activeCallStore';
@@ -223,18 +224,19 @@ function DirectCallView({
       <View style={[styles.top, { paddingTop: insets.top + 32 }]}>
         {!(remoteHasVideo && !ended) && (
           <View style={styles.avatarWrap}>
-            <View style={[styles.avatar, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.accent }]}>
+            <Shaped group="avatars" style={[styles.avatar, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.accent }]}>
               <Text style={[styles.initial, { color: themeColors.accent }]}>
                 {(otherName || '?').charAt(0).toUpperCase()}
               </Text>
-            </View>
+            </Shaped>
             {mute === 'panel' && (
-              <View
+              <Shaped
+                group="badges"
                 style={[styles.avatarBadge, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}
                 accessibilityLabel={`${otherName} is muted`}
               >
                 <Ionicons name="mic-off" size={18} color={themeColors.text} />
-              </View>
+              </Shaped>
             )}
           </View>
         )}
@@ -254,7 +256,8 @@ function DirectCallView({
           </View>
         )}
         {canAdd && (
-          <Pressable
+          <ShapedPressable
+            group="buttons"
             accessibilityRole="button"
             accessibilityLabel="Add people to this call"
             onPress={() => setAdding(true)}
@@ -265,7 +268,7 @@ function DirectCallView({
           >
             <Ionicons name="person-add" size={16} color={remoteHasVideo ? '#FFFFFF' : themeColors.text} />
             <Text style={[styles.addText, { color: remoteHasVideo ? '#FFFFFF' : themeColors.text }]}>Add people</Text>
-          </Pressable>
+          </ShapedPressable>
         )}
       </View>
 
@@ -291,7 +294,8 @@ function DirectCallView({
 
       {/* Own camera off: an opaque tile with my username instead of a frozen frame or an empty gap. */}
       {tiles.local === 'panel' && (
-        <View
+        <Shaped
+          group="cards"
           style={[
             styles.pip,
             styles.pipOff,
@@ -303,28 +307,30 @@ function DirectCallView({
           <Text style={[styles.pipName, { color: themeColors.text }]} numberOfLines={2}>
             {currentUser?.username ?? ''}
           </Text>
-        </View>
+        </Shaped>
       )}
 
       {mute === 'corner' && (
-        <View
+        <Shaped
+          group="badges"
           style={[styles.cornerBadge, { bottom: insets.bottom + 112 }]}
           accessibilityLabel={`${otherName} is muted`}
         >
           <Ionicons name="mic-off" size={18} color="#FFFFFF" />
-        </View>
+        </Shaped>
       )}
 
       <View style={[styles.controls, { paddingBottom: insets.bottom + 28 }]}>
         {ended ? (
-          <Pressable
+          <ShapedPressable
+            group="buttons"
             accessibilityRole="button"
             accessibilityLabel="Close"
             onPress={onClose}
             style={[styles.pill, { backgroundColor: themeColors.accent }]}
           >
             <Text style={[styles.pillText, { color: themeColors.buttonText }]}>Close</Text>
-          </Pressable>
+          </ShapedPressable>
         ) : (
           <>
             <ControlButton
@@ -350,14 +356,15 @@ function DirectCallView({
                 <ControlButton icon="camera-reverse" label="Switch camera" onPress={session.switchCamera} />
               </>
             )}
-            <Pressable
+            <ShapedPressable
+              group="buttons"
               accessibilityRole="button"
               accessibilityLabel="Hang up"
               onPress={session.hangUp}
               style={[styles.round, { backgroundColor: themeColors.danger }]}
             >
               <Ionicons name="call" size={26} color="#FFFFFF" style={styles.hangUpIcon} />
-            </Pressable>
+            </ShapedPressable>
           </>
         )}
       </View>

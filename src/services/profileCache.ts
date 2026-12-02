@@ -26,10 +26,10 @@ export async function writeCachedProfile(profile: UserProfile): Promise<void> {
 }
 
 /**
- * Changes fields of the cached copy without waiting for the server. The theme and the colour wheel use it: they are applied from
+ * Changes fields of the cached copy without waiting for the server. The theme, the colour wheel and the outlines use it: they are applied from
  * this copy when the app starts, so a copy that still held the old choice would put it back.
  */
-export async function patchCachedProfile(uid: string, patch: Partial<Pick<CachedProfile, 'theme' | 'accentHue'>>): Promise<void> {
+export async function patchCachedProfile(uid: string, patch: Partial<Pick<CachedProfile, 'theme' | 'accentHue' | 'shapes'>>): Promise<void> {
   try {
     const cached = parseCachedProfile(await AsyncStorage.getItem(profileCacheKey(uid)), uid);
     if (!cached) return;

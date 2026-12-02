@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useShape } from '../../hooks/shapeContext';
 import { ThemeColors } from '../../hooks/themeContext';
 import { useSwipeToReply } from '../../hooks/useSwipeToReply';
 import { Message } from '../../types';
 import { withAlpha } from '../../utils/color';
 import { formatClock } from '../../utils/conversation';
 import { isHollow, MessageReceipts, Reader, showsQueue, statusIcon, StatusIconKind } from '../../utils/receipts';
+import { ShapedPressable } from '../shapes/Shaped';
 import { LinkPreviewCard } from './LinkPreviewCard';
 import { MessageContent } from './MessageContent';
 import { ReadersQueue } from './ReadersQueue';
@@ -67,6 +69,8 @@ function MessageBubbleBase({
   onRetry,
 }: Props) {
   const deleted = message.deletedForEveryone;
+  const shape = useShape('messages');
+  const polygon = shape.kind === 'polygon';
   const mediaOnly = !deleted && message.type === 'gif';
 
   // Your message is a filled bubble in the theme accent until the other person has seen it (everyone, in a group); then
@@ -139,16 +143,24 @@ function MessageBubbleBase({
             <Ionicons name="alert-circle" size={22} color={colors.danger} />
           </Pressable>
         )}
-        <Pressable
+        <ShapedPressable
+          group="messages"
           onPress={failed ? () => onRetry?.(message) : undefined}
           onLongPress={() => !deleted && (failed ? onRetry?.(message) : onLongPress(message))}
           delayLongPress={250}
           style={[
             styles.bubble,
             mediaOnly && styles.bubbleMedia,
+            // A rounded bubble clips the fading fill to its corners (a polygon has no fade, see below).
+            !polygon && !mediaOnly && styles.clip,
             !mediaOnly &&
               (isMine
-                ? [styles.bubbleMine, { borderColor: colors.accent }]
+                ? [
+                    styles.bubbleMine,
+                    { borderColor: colors.accent },
+                    // The fill of a polygon bubble is drawn with the outline, so it changes at once instead of fading.
+                    polygon && { backgroundColor: hollowLook ? 'transparent' : colors.accent },
+                  ]
                 : {
                     backgroundColor: colors.cardBackground,
                     borderColor: colors.border,
@@ -156,7 +168,7 @@ function MessageBubbleBase({
                   }),
           ]}
         >
-          {isMine && !mediaOnly && (
+          {isMine && !mediaOnly && !polygon && (
             <Animated.View pointerEvents="none" style={[styles.fill, { backgroundColor: fillColor }]} />
           )}
           {showSender && !isMine && (
@@ -219,7 +231,7 @@ function MessageBubbleBase({
             <Text style={[styles.time, { color: subColor }]}>{formatClock(message.createdAt)}</Text>
             {isMine && icon && <StatusIcon kind={icon} color={ownSub} />}
           </View>
-        </Pressable>
+        </ShapedPressable>
       </Animated.View>
       {isMine && readers.length > 0 && (
         <ReadersQueue
@@ -256,6 +268,7 @@ const styles = StyleSheet.create({
   // Your own bubble: a 2 px outline in the accent (so the fill can fade out and leave it) with 2 px less padding to match.
   bubbleMine: { borderWidth: 2, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: 'transparent' },
   fill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  clip: { overflow: 'hidden' },
   failedAlert: { alignSelf: 'center', marginRight: 6 },
   bubbleMedia: { backgroundColor: 'transparent', paddingHorizontal: 0 },
   sender: { fontSize: 12, fontWeight: '700', marginBottom: 2 },

@@ -9,10 +9,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import React, { memo, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 import { ThemeColors } from '../../hooks/themeContext';
 import { useLinkPreview } from '../../hooks/useLinkPreview';
 import { extractYouTube, YouTubeLink } from '../../utils/linkPreview';
+import { ShapedPressable } from '../shapes/Shaped';
 import { VideoPlayerModal } from './VideoPlayerModal';
 
 interface Props {
@@ -156,7 +157,8 @@ function LinkPreviewCardBase({ text, isMine, colors, onLongPress }: Props) {
 
   return (
     <>
-      <Pressable
+      <ShapedPressable
+        group="cards"
         onPress={gone ? undefined : open}
         onLongPress={onLongPress}
         delayLongPress={250}
@@ -167,7 +169,7 @@ function LinkPreviewCardBase({ text, isMine, colors, onLongPress }: Props) {
         style={[styles.card, { backgroundColor: background }, gone && styles.gone]}
       >
         {body}
-      </Pressable>
+      </ShapedPressable>
       {playing && preview.state === 'ok' && (
         <VideoPlayerModal link={link} title={preview.title} colors={colors} onClose={() => setPlaying(false)} />
       )}

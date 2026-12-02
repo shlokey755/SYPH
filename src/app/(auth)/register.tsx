@@ -10,6 +10,7 @@ import {
   TextInput,
   TouchableOpacity,
 } from 'react-native';
+import { Shaped, ShapedPressable } from '../../components/shapes/Shaped';
 import { useTheme } from '../../hooks/themeContext';
 import { useAuth } from '../../hooks/useAuth';
 import { validateEmail, validatePassword, validateUsername } from '../../utils/auth';
@@ -54,71 +55,76 @@ export default function RegisterScreen() {
         Create New Account
       </Text>
 
-      <TextInput
+      <Shaped
+        group="fields"
         style={[
           styles.input,
-          {
-            backgroundColor: themeColors.inputBg,
-            color: themeColors.text,
-            borderColor: themeColors.border,
-          },
+          { backgroundColor: themeColors.inputBg, borderColor: themeColors.border },
         ]}
-        placeholder="Choose a username"
-        placeholderTextColor={themeColors.subText}
-        value={username}
-        onChangeText={setUsername}
-        autoCapitalize="none"
-        autoCorrect={false}
-        maxLength={20}
-        editable={!isLoading}
-      />
+      >
+        <TextInput
+          style={[styles.inputText, { color: themeColors.text }]}
+          placeholder="Choose a username"
+          placeholderTextColor={themeColors.subText}
+          value={username}
+          onChangeText={setUsername}
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={20}
+          editable={!isLoading}
+        />
+      </Shaped>
 
-      <TextInput
+      <Shaped
+        group="fields"
         style={[
           styles.input,
-          {
-            backgroundColor: themeColors.inputBg,
-            color: themeColors.text,
-            borderColor: themeColors.border,
-          },
+          { backgroundColor: themeColors.inputBg, borderColor: themeColors.border },
         ]}
-        placeholder="Email (optional, lets you reset your password)"
-        placeholderTextColor={themeColors.subText}
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="email-address"
-        editable={!isLoading}
-      />
+      >
+        <TextInput
+          style={[styles.inputText, { color: themeColors.text }]}
+          placeholder="Email (optional, lets you reset your password)"
+          placeholderTextColor={themeColors.subText}
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          editable={!isLoading}
+        />
+      </Shaped>
 
-      <TextInput
+      <Shaped
+        group="fields"
         style={[
           styles.input,
-          {
-            backgroundColor: themeColors.inputBg,
-            color: themeColors.text,
-            borderColor: themeColors.border,
-          },
+          { backgroundColor: themeColors.inputBg, borderColor: themeColors.border },
         ]}
-        placeholder="Password (at least 6 characters)"
-        placeholderTextColor={themeColors.subText}
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-        autoCapitalize="none"
-        editable={!isLoading}
-      />
+      >
+        <TextInput
+          style={[styles.inputText, { color: themeColors.text }]}
+          placeholder="Password (at least 6 characters)"
+          placeholderTextColor={themeColors.subText}
+          secureTextEntry
+          value={password}
+          onChangeText={setPassword}
+          autoCapitalize="none"
+          editable={!isLoading}
+        />
+      </Shaped>
 
       <Text style={[styles.hint, { color: themeColors.subText }]}>
         With an email you sign in using that email. Without one you sign in with your username and cannot reset a
         forgotten password.
       </Text>
 
-      <TouchableOpacity
-        style={[
+      <ShapedPressable
+        group="buttons"
+        style={({ pressed }) => [
           styles.button,
           { backgroundColor: themeColors.accent },
+          { opacity: pressed ? 0.6 : 1 },
           isLoading && { opacity: 0.6 },
         ]}
         onPress={handleRegister}
@@ -131,7 +137,7 @@ export default function RegisterScreen() {
             Register
           </Text>
         )}
-      </TouchableOpacity>
+      </ShapedPressable>
 
       <TouchableOpacity
         onPress={() => router.replace('/login')}
@@ -168,8 +174,11 @@ const styles = StyleSheet.create({
   input: {
     padding: 15,
     marginBottom: 15,
-    fontSize: 16,
     borderWidth: 1,
+  },
+  inputText: {
+    fontSize: 16,
+    padding: 0,
   },
   button: {
     padding: 15,

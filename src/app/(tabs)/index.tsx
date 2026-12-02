@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OfflineBanner } from '../../components/OfflineBanner';
+import { Shaped } from '../../components/shapes/Shaped';
 import { useTheme } from '../../hooks/themeContext';
 import { useToast } from '../../hooks/toastNotifications';
 import { useAuth } from '../../hooks/useAuth';
@@ -98,7 +99,7 @@ export default function ChatTab() {
           pressed && { backgroundColor: themeColors.cardBackground },
         ]}
       >
-        <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: themeColors.accent }]}>
+        <Shaped group="avatars" style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: themeColors.accent }]}>
           {item.isGroup ? (
             <Ionicons name="people" size={22} color={themeColors.buttonText} />
           ) : (
@@ -106,7 +107,7 @@ export default function ChatTab() {
               {title[0]?.toUpperCase() ?? '?'}
             </Text>
           )}
-        </View>
+        </Shaped>
 
         <View style={styles.body}>
           <View style={styles.line}>
@@ -129,11 +130,11 @@ export default function ChatTab() {
             </Text>
             {muted && <Ionicons name="notifications-off" size={14} color={themeColors.subText} />}
             {unread > 0 && (
-              <View style={[styles.badge, { backgroundColor: themeColors.accent }]}>
+              <Shaped group="badges" style={[styles.badge, { backgroundColor: themeColors.accent }]}>
                 <Text style={[styles.badgeText, { color: themeColors.buttonText }]}>
                   {unread > 99 ? '99+' : unread}
                 </Text>
-              </View>
+              </Shaped>
             )}
           </View>
         </View>
@@ -151,17 +152,19 @@ export default function ChatTab() {
 
       <View style={styles.searchWrap}>
         <Ionicons name="search" size={18} color={themeColors.subText} style={styles.searchIcon} />
-        <TextInput
-          style={[
-            styles.search,
-            { backgroundColor: themeColors.inputBg, color: themeColors.text, borderColor: themeColors.border },
-          ]}
-          placeholder="Search chats"
-          placeholderTextColor={themeColors.subText}
-          value={searchText}
-          onChangeText={setSearchText}
-          autoCapitalize="none"
-        />
+        <Shaped
+          group="fields"
+          style={[styles.search, { backgroundColor: themeColors.inputBg, borderColor: themeColors.border }]}
+        >
+          <TextInput
+            style={[styles.searchText, { color: themeColors.text }]}
+            placeholder="Search chats"
+            placeholderTextColor={themeColors.subText}
+            value={searchText}
+            onChangeText={setSearchText}
+            autoCapitalize="none"
+          />
+        </Shaped>
       </View>
 
       {isLoading ? (
@@ -198,7 +201,8 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 26, fontWeight: '800' },
   searchWrap: { paddingHorizontal: 12, paddingBottom: 8, justifyContent: 'center' },
   searchIcon: { position: 'absolute', left: 24, zIndex: 1, top: 11 },
-  search: { borderWidth: 1, paddingLeft: 38, paddingRight: 14, paddingVertical: 8, fontSize: 15 },
+  search: { borderWidth: 1, paddingLeft: 38, paddingRight: 14, paddingVertical: 8 },
+  searchText: { fontSize: 15, padding: 0 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   emptyTitle: { fontSize: 16 },
   emptyHint: { fontSize: 13 },

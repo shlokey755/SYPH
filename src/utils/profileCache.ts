@@ -9,7 +9,7 @@ import type { UserProfile } from '../types';
 /** The fields the app needs before the network has answered. */
 export type CachedProfile = Pick<
   UserProfile,
-  'uid' | 'username' | 'usernameLowercase' | 'displayName' | 'theme' | 'accentHue'
+  'uid' | 'username' | 'usernameLowercase' | 'displayName' | 'theme' | 'accentHue' | 'shapes'
 >;
 
 /** Bump when the shape changes, so an older copy is ignored instead of misread. */
@@ -25,7 +25,16 @@ const optionalHue = (value: unknown): number | null | undefined => {
   return typeof value === 'number' && Number.isFinite(value) ? ((Math.round(value) % 360) + 360) % 360 : undefined;
 };
 
-/** What gets stored: only plain strings, never timestamps. */
+/**
+ * Saved outlines: an object, null for "the plain look", or undefined when none were saved. The fields inside are not checked here
+ * (utils do not import each other); the shape provider reads them through `shapesOf`, which fixes anything unreadable.
+ */
+const optionalShapes = (value: unknown): UserProfile['shapes'] => {
+  if (value === null) return null;
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as UserProfile['shapes']) : undefined;
+};
+
+/** What gets stored: only plain strings, numbers and the outline settings, never timestamps. */
 export function serializeProfile(profile: UserProfile): string {
   const cached: CachedProfile = {
     uid: profile.uid,
@@ -34,6 +43,7 @@ export function serializeProfile(profile: UserProfile): string {
     displayName: profile.displayName,
     theme: profile.theme,
     accentHue: profile.accentHue,
+    shapes: profile.shapes,
   };
   return JSON.stringify(cached);
 }
@@ -57,6 +67,7 @@ export function parseCachedProfile(raw: string | null | undefined, uid: string):
       displayName: optionalString(data.displayName) || username,
       theme: optionalString(data.theme),
       accentHue: optionalHue(data.accentHue),
+      shapes: optionalShapes(data.shapes),
     };
   } catch {
     return null;

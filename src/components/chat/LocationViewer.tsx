@@ -14,6 +14,7 @@ import { LiveLocation, subscribeLiveLocation } from '../../services/locationServ
 import { Message } from '../../types';
 import { describeShare, isValidCoords, mapsUrl, pinPosition } from '../../utils/location';
 import { MAP_BASE_URL, buildMapHtml, setPositionScript } from '../../utils/mapHtml';
+import { ShapedPressable } from '../shapes/Shaped';
 import { loadWebView } from './loadWebView';
 
 interface Props {
@@ -173,7 +174,8 @@ function Viewer({ conversationId, message, sharerName, isMine, colors, onStop, o
             </Text>
           </View>
           <View style={styles.actions}>
-            <Pressable
+            <ShapedPressable
+              group="buttons"
               onPress={openInMaps}
               disabled={!hasPosition}
               accessibilityRole="button"
@@ -181,25 +183,27 @@ function Viewer({ conversationId, message, sharerName, isMine, colors, onStop, o
             >
               <Ionicons name="navigate-outline" size={18} color={colors.text} />
               <Text style={[styles.actionText, { color: colors.text }]}>Open in Maps</Text>
-            </Pressable>
+            </ShapedPressable>
             {WebView && html && (
-              <Pressable
+              <ShapedPressable
+                group="buttons"
                 onPress={() => webRef.current?.injectJavaScript('window.recenter && window.recenter(); true;')}
                 accessibilityRole="button"
                 style={[styles.action, { borderColor: colors.border }]}
               >
                 <Ionicons name="locate-outline" size={18} color={colors.text} />
                 <Text style={[styles.actionText, { color: colors.text }]}>Recenter</Text>
-              </Pressable>
+              </ShapedPressable>
             )}
             {canStop && (
-              <Pressable
+              <ShapedPressable
+                group="buttons"
                 onPress={() => onStop(message)}
                 accessibilityRole="button"
                 style={[styles.action, { backgroundColor: colors.danger, borderColor: colors.danger }]}
               >
                 <Text style={[styles.actionText, { color: '#FFFFFF' }]}>Stop sharing</Text>
-              </Pressable>
+              </ShapedPressable>
             )}
           </View>
         </View>

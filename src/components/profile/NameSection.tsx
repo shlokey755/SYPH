@@ -5,12 +5,13 @@
  */
 
 import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { setCachedProfile } from '../../hooks/useProfiles';
 import { useTheme } from '../../hooks/themeContext';
 import { useToast } from '../../hooks/toastNotifications';
 import { updateProfileFields } from '../../services/userService';
 import { DISPLAY_NAME_MAX } from '../../utils/auth';
+import { Shaped, ShapedPressable } from '../shapes/Shaped';
 
 interface Props {
   uid: string;
@@ -48,25 +49,32 @@ export function NameSection({ uid, username, savedName, onSaved }: Props) {
   return (
     <View style={styles.section}>
       <Text style={[styles.title, { color: themeColors.subText }]}>Name</Text>
-      <TextInput
-        style={[styles.input, { backgroundColor: themeColors.inputBg, color: themeColors.text, borderColor: themeColors.border }]}
-        placeholder={username}
-        placeholderTextColor={themeColors.subText}
-        value={value}
-        onChangeText={setText}
-        maxLength={DISPLAY_NAME_MAX}
-        editable={!saving}
-      />
+      <Shaped group="fields" style={[styles.input, { backgroundColor: themeColors.inputBg, borderColor: themeColors.border }]}>
+        <TextInput
+          style={[styles.inputText, { color: themeColors.text }]}
+          placeholder={username}
+          placeholderTextColor={themeColors.subText}
+          value={value}
+          onChangeText={setText}
+          maxLength={DISPLAY_NAME_MAX}
+          editable={!saving}
+        />
+      </Shaped>
       <Text style={[styles.hint, { color: themeColors.subText }]}>
         Shown to your contacts instead of @{username}. Leave empty to show your username.
       </Text>
-      <TouchableOpacity
-        style={[styles.button, { backgroundColor: themeColors.accent }, (saving || unchanged) && { opacity: 0.6 }]}
+      <ShapedPressable
+        group="buttons"
+        style={({ pressed }) => [
+          styles.button,
+          { backgroundColor: themeColors.accent, opacity: pressed ? 0.6 : 1 },
+          (saving || unchanged) && { opacity: 0.6 },
+        ]}
         onPress={save}
         disabled={saving || unchanged}
       >
         <Text style={[styles.buttonText, { color: themeColors.buttonText }]}>{saving ? 'Saving...' : 'Save Name'}</Text>
-      </TouchableOpacity>
+      </ShapedPressable>
     </View>
   );
 }
@@ -74,7 +82,8 @@ export function NameSection({ uid, username, savedName, onSaved }: Props) {
 const styles = StyleSheet.create({
   section: { paddingHorizontal: 15, marginBottom: 25 },
   title: { fontSize: 12, fontWeight: '600', marginBottom: 12, textTransform: 'uppercase' },
-  input: { padding: 14, borderWidth: 1, fontSize: 16, marginBottom: 8 },
+  input: { padding: 14, borderWidth: 1, marginBottom: 8 },
+  inputText: { fontSize: 16, padding: 0 },
   hint: { fontSize: 12, lineHeight: 17, marginBottom: 10 },
   button: { padding: 14, alignItems: 'center' },
   buttonText: { fontSize: 15, fontWeight: '600' },

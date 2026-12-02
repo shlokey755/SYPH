@@ -9,6 +9,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Message } from '../../types';
 import { bubbleStatus, pinPosition } from '../../utils/location';
+import { Shaped } from '../shapes/Shaped';
 
 interface Props {
   message: Message;
@@ -47,9 +48,9 @@ export function LocationBubble({ message, textColor, onOpen, onLongPress }: Prop
       accessibilityLabel={`${status.label}. Open map`}
       style={styles.row}
     >
-      <View style={[styles.icon, { borderColor: textColor }]}>
+      <Shaped group="badges" style={[styles.icon, { borderColor: textColor }]}>
         <Ionicons name={status.live || isPin ? 'location' : 'location-outline'} size={22} color={textColor} />
-      </View>
+      </Shaped>
       <View style={styles.texts}>
         <Text style={[styles.title, { color: textColor }]}>{status.label}</Text>
         <Text style={[styles.hint, { color: textColor }]}>

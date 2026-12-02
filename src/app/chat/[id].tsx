@@ -37,6 +37,7 @@ import { MessageInput } from '../../components/chat/MessageInput';
 import { LocationShareSheet } from '../../components/chat/LocationShareSheet';
 import { LocationViewer } from '../../components/chat/LocationViewer';
 import { OfflineBanner } from '../../components/OfflineBanner';
+import { Shaped } from '../../components/shapes/Shaped';
 import { useTheme } from '../../hooks/themeContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useToast } from '../../hooks/toastNotifications';
@@ -747,17 +748,19 @@ export default function ChatScreen() {
 
       {searchOpen && (
         <View style={[styles.searchBar, { borderBottomColor: themeColors.border }]}>
-          <TextInput
-            autoFocus
-            style={[
-              styles.searchInput,
-              { backgroundColor: themeColors.inputBg, color: themeColors.text, borderColor: themeColors.border },
-            ]}
-            placeholder="Search messages"
-            placeholderTextColor={themeColors.subText}
-            value={searchText}
-            onChangeText={setSearchText}
-          />
+          <Shaped
+            group="fields"
+            style={[styles.searchInput, { backgroundColor: themeColors.inputBg, borderColor: themeColors.border }]}
+          >
+            <TextInput
+              autoFocus
+              style={[styles.searchText, { color: themeColors.text }]}
+              placeholder="Search messages"
+              placeholderTextColor={themeColors.subText}
+              value={searchText}
+              onChangeText={setSearchText}
+            />
+          </Shaped>
         </View>
       )}
 
@@ -896,7 +899,8 @@ const styles = StyleSheet.create({
   shareBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 8 },
   shareBannerText: { flex: 1, fontSize: 14, fontWeight: '600' },
   shareBannerStop: { fontSize: 14, fontWeight: '800', textDecorationLine: 'underline' },
-  searchInput: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 6, fontSize: 14 },
+  searchInput: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 6 },
+  searchText: { fontSize: 14, padding: 0 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   flipped: { transform: [{ scaleY: -1 }] },
   list: { paddingVertical: 8 },
