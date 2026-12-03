@@ -24,7 +24,8 @@ import org.json.JSONObject
  * Why dynamic and not a fixed list in the manifest: the entries are the person's own chats, and they must be gone at
  * sign-out. Also, Android opens a manifest ("static") shortcut with fixed intent flags that include "clear the app's task",
  * which restarts SYPH's screen and can lose the link; here the flags are set so that a running SYPH just receives the link
- * (the main activity is singleTask) and a closed one starts with it, as for any link into the app.
+ * (the main activity is singleTask) and a closed one starts with it, as for any link into the app. The entries open
+ * [ChatShortcutActivity], which passes the link to whichever entry point of SYPH is enabled (the app icon switch moves it).
  *
  * Not yet verified on a device.
  */
@@ -76,9 +77,11 @@ internal object ChatShortcuts {
     val longLabel = item.optString("longLabel").ifBlank { label }
     val packageName = context.packageName
 
-    // Explicit flags: with none, Android adds "new task + clear task + task on home", which restarts SYPH's screen.
+    // The target is ChatShortcutActivity, not the main screen: the main screen can be switched off by an app icon change, and
+    // an entry that names a switched-off screen opens nothing. ChatShortcutActivity finds the enabled one when it is tapped.
+    // Explicit flags: with none, Android adds "new task + clear task + task on home".
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(item.getString("url")))
-      .setClassName(packageName, "$packageName.MainActivity")
+      .setClassName(packageName, ChatShortcutActivity::class.java.name)
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
     return ShortcutInfo.Builder(context, "chat_${item.getString("id")}")
