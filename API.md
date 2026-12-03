@@ -978,6 +978,46 @@ A bubble that is a polygon changes its fill at once when it turns hollow (read) 
 | Sign in on a second phone with the same account | It starts with the same outlines |
 | Use the browser version | Unchanged parchment look: the Me page has no Accent colour, Silhouettes or Edges & angles, and every sheet and button is a sharp square whatever the phone has chosen |
 
+### 1.25 Swipe to switch tabs (phone only; JavaScript only, no new APK, nothing to set up)
+
+Swipe sideways anywhere on Chat, Me or Add to move to the next or previous tab. The tab bar buttons work exactly as before. It ships with `eas update` (no new package, no new permission, no Firebase change).
+
+| Gesture | Result |
+|---------|--------|
+| Swipe left | Goes to the next tab (Chat, then Me, then Add) |
+| Swipe right | Goes back to the previous tab |
+| Swipe right on Chat, or left on Add | Nothing (no wrap-around) |
+| A short, quick flick (about 28 px at speed) | Switches, like a long drag (56 px) |
+| A short, slow drag, a mostly up or down drag, a diagonal drag | Nothing; the page scrolls as before |
+| Tap, long-press (message menu, send button) | Unchanged |
+| Switching with the keyboard open | The keyboard closes, then the tab changes |
+
+The switch is instant (no sliding animation). A swipe that starts on a button or a list row cancels that touch and switches tab, so it never also presses the button.
+
+| Where | Detail |
+|-------|--------|
+| The colour wheel and the sliders in the Me tab | They keep their own drags and refuse to give a touch up, so dragging them sideways never changes tab |
+| Text boxes | Selecting text by dragging is unchanged |
+| Swipe-to-reply on a message (inside a chat, not a tab screen) | Unchanged; the chat is not one of the three tabs |
+| The browser version | Not included (it has its own layout and no swipe) |
+
+How it works: React Native's own `PanResponder` (`hooks/useTabSwipe.ts`), set on every tab screen by the tab navigator's `screenLayout` (`components/SwipeTabs.tsx`, `app/(tabs)/_layout.tsx`). The rules and numbers are in `utils/tabSwipe.ts` (`TAB_SWIPE_START` 16, `TAB_SWIPE_DOMINANCE` 2, `TAB_SWIPE_TRIGGER` 56, `TAB_SWIPE_FLICK_DISTANCE` 28, `TAB_SWIPE_FLICK_SPEED` 0.5). It is claimed ahead of the part under the finger, like swipe-to-reply. `PanResponder` counts distance from the moment it takes a gesture, so the few pixels moved before that are added back and the numbers mean how far the finger really moved.
+
+**Checked:** both type-checks, the whole unit suite (11 new tests for the rules), the Android bundle, and a browser test of the gesture with the real component (15 checks: swipes both ways, ends do nothing, short or slow or vertical or diagonal drags do nothing, taps still press, a swipe starting on a button switches without pressing it, the real colour wheel keeps its drag, a quick short flick switches). **Nothing here has run on a phone.** The browser test uses React Native Web's version of the touch system, so scrolling lists on a real phone (the chat list) is the part to check by hand.
+
+| Test (phone, after `eas update`) | Expect |
+|----------------------------------|--------|
+| On Chat, swipe left | Me opens. Swipe left again: Add opens |
+| On Add, swipe left | Nothing happens |
+| Swipe right from Add, then from Me | Back to Me, then Chat. On Chat, swipe right does nothing |
+| Scroll the chat list up and down | It scrolls; the tab does not change, even if your finger drifts a little sideways |
+| Start a swipe on a chat row | Tab changes and the chat does not open |
+| Me tab: drag the colour wheel, and any slider, sideways | They move; the tab stays |
+| Me tab: swipe on empty space or on a section card | Tab changes |
+| Open the keyboard (Add tab search), then swipe | The keyboard closes and the tab changes |
+| Tap the tab bar buttons | Work as before |
+| Use the browser version | No swipe; unchanged |
+
 ## 2. Data model (Firestore)
 
 | Path | Purpose |
