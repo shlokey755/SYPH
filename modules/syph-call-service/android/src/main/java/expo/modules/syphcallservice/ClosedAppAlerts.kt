@@ -14,7 +14,8 @@ import org.json.JSONObject
  * Calls do. With SYPH closed there is no JavaScript to ring and no call screen, so:
  *   - a call push ("call") rings with the phone's ringtone and opens the full-screen call screen from here
  *     ([IncomingCallNotifier.showRinging]);
- *   - a "call-ended" push (the caller gave up) stops that ring.
+ *   - a "call-ended" push (the caller gave up) stops that ring, and so does the "missed-call" notice that comes with it (which is
+ *     still shown). Either one is remembered even if the call has not rung yet, so a "call" push that arrives after them is ignored.
  *
  * Every call push is handled this way, whatever its payload says about the recipient's account, so nothing has to be saved
  * on the account first. It is for every case except SYPH being on the screen (see [AppVisibility]): then the app rings and
@@ -43,6 +44,13 @@ internal object ClosedAppAlerts {
         if (callId.isNotEmpty()) IncomingCallNotifier.stopRingingFor(context, callId)
         true
       }
+      "missed-call" -> {
+        // The caller's phone sends this (a visible "Missed voice call" notice) just before the silent "call-ended" push. The call is
+        // over either way, so the ring stops now, and the notice still goes on to be shown.
+        val callId = body.optString("callId")
+        if (callId.isNotEmpty()) IncomingCallNotifier.stopRingingFor(context, callId)
+        false
+      }
       else -> false
     }
   }
@@ -50,11 +58,15 @@ internal object ClosedAppAlerts {
   private fun ring(context: Context, data: Map<String, String>, body: JSONObject): Boolean {
     val callId = body.optString("callId")
     if (callId.isEmpty()) return false // not a call this handler understands: the ordinary notification
+    val key = if (body.optString("group") == "1") "group:$callId" else callId
+    // A repeat of a call that already rings here, or a late push for one that is over, is dropped whatever SYPH is doing. This comes
+    // before the "on the screen" check on purpose: while the native call screen is up, SYPH's own process counts as on the screen,
+    // so a repeated push would otherwise go on to expo-notifications and add a second, ordinary "incoming call" notification.
+    if (IncomingCallNotifier.isRinging(key) || IncomingCallNotifier.isHandled(key)) return true
     // SYPH is on the screen: it rings and shows its own Accept / Decline screen. Anywhere else (closed, in the background with its
     // JavaScript still alive, phone locked) it is rung from here: a background JavaScript may be frozen or offline.
     if (AppVisibility.onScreen(context)) return false
 
-    val key = if (body.optString("group") == "1") "group:$callId" else callId
     val title = data["title"] ?: "SYPH call"
     val text = data["message"] ?: "Incoming call"
     val isVideo = text.contains("video", ignoreCase = true)

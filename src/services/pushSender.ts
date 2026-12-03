@@ -20,6 +20,7 @@ import {
   buildMessagePushes,
   buildMissedCallPushes,
   chunk,
+  groupCallEndedTokens,
   parsePushMode,
 } from '../utils/push';
 import { getPushTarget } from './pushTargets';
@@ -189,5 +190,35 @@ export async function notifyGroupCall(request: GroupCallPushRequest): Promise<vo
     );
   } catch (error) {
     warn('group call')(error);
+  }
+}
+
+export interface GroupCallEndedRequest {
+  callId: string;
+  conversation: { id: string; participantIds: string[] };
+  /** The person hanging up: their own phone is not told. */
+  callerUid: string;
+}
+
+/**
+ * The last person left a group call that is young enough to still be ringing on phones where SYPH is closed: tells those phones to
+ * stop. A 1-to-1 call already does this when it ends unanswered (`notifyMissedCall`); a group call had nothing, so a call hung up
+ * after a second kept ringing every closed phone in the group for the rest of its 45 seconds. Silent, and only the devices whose
+ * build rings natively are sent it. Same recipients as `notifyGroupCall`: the account switch and the chat mute apply.
+ */
+export async function notifyGroupCallEnded(request: GroupCallEndedRequest): Promise<void> {
+  if (MODE !== 'client') return;
+  try {
+    const { conversation, callerUid } = request;
+    const recipients = conversation.participantIds.filter((uid) => uid !== callerUid).slice(0, MAX_MESSAGE_RECIPIENTS);
+    if (recipients.length === 0) return;
+
+    const targets = await Promise.all(recipients.map(getPushTarget));
+    const tokens = groupCallEndedTokens(targets, conversation.id);
+    if (tokens.length === 0) return;
+
+    await postToExpo(buildCallEndedPushes({ callId: request.callId, tokens }));
+  } catch (error) {
+    warn('group call ended')(error);
   }
 }

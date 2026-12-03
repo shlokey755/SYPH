@@ -5,6 +5,7 @@ import {
   PEER_EXPIRE_MS,
   PEER_FIRST_SEEN_MAX_AGE_MS,
   POINTER_FRESH_MS,
+  RING_END_SLACK_MS,
   RING_WINDOW_MS,
   callHeadline,
   canJoin,
@@ -12,6 +13,7 @@ import {
   gridLayout,
   isCallLive,
   participantCountLabel,
+  ringMayBeLive,
   shouldRing,
   tileMode,
   type PeerDoc,
@@ -199,5 +201,18 @@ describe('tile content (camera off must never leave a frozen frame)', () => {
   it('no video track yet, or a voice call: a panel', () => {
     assert.equal(tileMode({ isVideoCall: true, hasVideo: false, cameraOff: false }), 'panel');
     assert.equal(tileMode({ isVideoCall: false, hasVideo: true, cameraOff: false }), 'panel');
+  });
+});
+
+describe('ringMayBeLive (does ending a group call have to stop closed phones that may still ring?)', () => {
+  it('is true for a call younger than the ring window, and a few seconds past it for the push to arrive', () => {
+    assert.equal(ringMayBeLive(1_000_000, 1_000_000), true);
+    assert.equal(ringMayBeLive(1_000_000, 1_000_000 + RING_WINDOW_MS), true);
+    assert.equal(ringMayBeLive(1_000_000, 1_000_000 + RING_WINDOW_MS + RING_END_SLACK_MS), true);
+  });
+
+  it('is false once every phone has stopped ringing by itself', () => {
+    assert.equal(ringMayBeLive(1_000_000, 1_000_000 + RING_WINDOW_MS + RING_END_SLACK_MS + 1), false);
+    assert.equal(ringMayBeLive(1_000_000, 1_000_000 + 10 * 60_000), false);
   });
 });

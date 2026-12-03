@@ -30,6 +30,10 @@ export const POINTER_FRESH_MS = 100_000;
 /** A call rings the rest of the group only during its first seconds; after that it is just a "Join" bar. */
 export const RING_WINDOW_MS = 45_000;
 
+/** A phone may be ringing for a call this young (plus a few seconds for the push to arrive), so ending it must tell closed phones to stop. */
+export const RING_END_SLACK_MS = 5_000;
+export const ringMayBeLive = (startedAt: number, now: number): boolean => now - startedAt <= RING_WINDOW_MS + RING_END_SLACK_MS;
+
 export const isCallLive = (call: ActiveGroupCall | null | undefined, now: number): boolean =>
   !!call && typeof call.beat === 'number' && now - call.beat <= POINTER_FRESH_MS;
 
