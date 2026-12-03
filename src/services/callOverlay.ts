@@ -31,6 +31,10 @@ interface OverlayModule {
   openOverlaySettings(): boolean;
   canUseFullScreen(): boolean;
   openFullScreenSettings(): boolean;
+  /** The three below are missing in a build from before the call-alert checks. */
+  prepareCallAlerts?: () => boolean;
+  canRingCalls?: () => boolean;
+  openCallNotificationSettings?: () => boolean;
   /** Missing in a build from before SYPH used the phone's own sounds. */
   playMessageSound?: (volume: number) => boolean;
   /** Missing in a build from before SYPH rang with Android's own ringtone player. */
@@ -123,6 +127,29 @@ export const openOverlaySettings = (): boolean => attempt('overlay settings', fa
 export const canUseFullScreen = (): boolean => attempt('check full screen', false, (module) => module.canUseFullScreen());
 export const openFullScreenSettings = (): boolean =>
   attempt('full screen settings', false, (module) => module.openFullScreenSettings());
+
+/**
+ * Makes the "Incoming calls (ringing)" notification channel now instead of at the first call, so it is in the phone's notification
+ * settings from the first start and can be checked. False in a build that cannot.
+ */
+export const prepareCallAlerts = (): boolean =>
+  attempt('prepare call alerts', false, (module) =>
+    typeof module.prepareCallAlerts === 'function' ? module.prepareCallAlerts() === true : false
+  );
+
+/**
+ * False when a ringing call could not be seen or heard: notifications are off for SYPH, or the person turned the ringing channel
+ * off or down from High in the phone's settings (an app cannot change a channel once it exists). True when all is well and also
+ * when this build cannot tell, so an older APK never shows a false warning.
+ */
+export const canRingCalls = (): boolean =>
+  attempt('check call alerts', true, (module) => (typeof module.canRingCalls === 'function' ? module.canRingCalls() !== false : true));
+
+/** Opens the ringing channel's page in the phone's settings (SYPH's notification page when notifications are off). */
+export const openCallNotificationSettings = (): boolean =>
+  attempt('call notification settings', false, (module) =>
+    typeof module.openCallNotificationSettings === 'function' ? module.openCallNotificationSettings() === true : false
+  );
 
 /**
  * Plays the phone's own notification sound once, for a new message while SYPH is open. False in a build that cannot (then the
