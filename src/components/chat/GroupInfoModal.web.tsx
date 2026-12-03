@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', marginBottom: 8 },
   membersTitle: { paddingHorizontal: 16, paddingTop: 20 },
   row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  input: { flex: 1, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
+  input: { flex: 1, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
   button: { paddingHorizontal: 16, paddingVertical: 11 },
   member: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   avatar: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },

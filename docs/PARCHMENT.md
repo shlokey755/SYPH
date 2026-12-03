@@ -182,6 +182,41 @@ way the gateway refuses; the gateway's own window says why (`server/README.md`, 
 
 To try it: `npm run web`, or `npx expo export --platform web` and serve the `dist` folder.
 
+### On a phone, and installed
+
+The browser version can be added to a phone's Home Screen and opened like an app. None of it reaches the phone app: it is all
+`.web` files, plain files that only they import, `app/+html.tsx` and `public/` (which the web export copies into `dist` as it is).
+
+| What | Where |
+| --- | --- |
+| The manifest: name SYPH, the map's two colours, `standalone` (no browser bars), start at `/`; icons of 192 and 512 points, and a 512 one with extra margin so Android can cut it round | `public/manifest.webmanifest` |
+| The compass rose in a brass ring on night blue as the app icon, and one launch screen for each iPhone and iPad screen size (22, listed in one place and chosen by a media query on the exact width, height and pixel ratio). A size that is not listed shows a plain screen while the app starts. When a new iPhone or iPad appears, add its size to the list and run the script | `public/icons`, `public/splash`, `utils/iosScreens.json`, `utils/iosSplash.ts`, `scripts/make-pwa-assets.py` (Python with Pillow) |
+| What iOS reads from the page: the Home Screen icon (180 points, no transparency, or iOS fills it black), the title, "capable", the launch screens, `viewport-fit=cover`. The status bar is `black`, so the page starts below the bar, where the screens already expect it; `black-translucent` would put the app under the clock | `app/+html.tsx` |
+| A service worker keeps SYPH's own files on the device so an installed copy opens at once and opens without a connection. The page that starts the app comes from the network (a new deploy arrives as soon as there is a connection) and falls back to the kept copy after 4 seconds or offline. Files whose names carry a hash are kept for good and used without asking the network; icons and the manifest are used at once and refreshed behind. It touches GET requests for this site only: Firebase, Giphy, Expo's push service and the call connection never pass through it, so no token, message or call is kept. Started in a production build only (a development server's files keep their names while they change). Change what it keeps or how, and raise `VERSION` in `sw.js`: the old copies are deleted when the new worker starts | `public/sw.js`, `services/pwa.ts` (`startPwa`, called from `app/_layout.web.tsx`) |
+| Me tab, "Install": the browser's own button where the browser gives one (Android, Chrome and Edge), the Share steps in an iPhone or iPad browser (it never offers anything itself), nothing once SYPH is installed | `components/profile/InstallSection.tsx`, `installKind` in `services/pwa.ts` |
+| A phone's browser zooms into any box whose text is under 16 points, so the search and GIF boxes are 16; no double-tap zoom, no rubber band, no text enlarging when the phone turns, room beside the notch when it lies on its side, and a bottom tab bar that grows with its labels (its height is a minimum, not a fixed 64: Chrome for Android showed only the top half of the labels, and large system text cut them) | `app/+html.tsx`, the boxes in `GifPicker.web.tsx`, `GroupInfoModal.web.tsx`, `chat/[id].web.tsx`, `ChatListView.tsx` |
+| iOS does not shrink the page when the keyboard comes up: it slides it. So while somebody types and the visible part is 120 points or more shorter than the page, the app is sized to what can be seen and moved with it, which keeps the message box above the keyboard. Chrome on Android shrinks the page itself (`interactive-widget=resizes-content`) | `services/viewportFit.ts`, called from `app/_layout.web.tsx` |
+| The host says how long to keep each kind of file: the worker, the manifest and the start page are checked every time (`no-cache`), `/_expo/static` is kept for a year (hashed names), the manifest is `application/manifest+json` | `firebase.json` |
+
+To install from an iPhone or iPad, open the https address of the deployed site in Safari, tap Share, then "Add to Home
+Screen". A phone's browser installs only a page served over https (or `localhost`), as the microphone does. To deploy: `npx
+expo export --platform web`, then `firebase deploy --only hosting`.
+
+What to expect, and what is not built:
+- The installed copy on an iPhone has its own storage, apart from Safari's, so the person signs in again once after installing.
+- iOS keeps the icon and launch screen it saw when the app was added. After a new icon, remove the app and add it again.
+- Push to a closed installed app is not built (it needs Web Push keys on the gateway and a subscription in the page). Messages
+  and calls arrive while the app is open, as in a tab; the phone app is what wakes a phone.
+- The window layout is the one that was there: under 900 points it is the phone layout with the tab bar along the bottom.
+
+Checked by `tests/unit/pwa.test.ts`, `pwaFiles.test.ts`, `serviceWorker.test.ts` (the worker run against fake caches) and
+`viewportFit.test.ts`, and once in headless Chromium (Dec 2) against a copy of the site with the real `public/` folder and the real
+page head: the manifest was accepted with no errors and nothing stood in the way of installing it, the worker started and kept the
+app's files, the app opened with the network switched off, a new deploy came through when the network was back, and each of the 22
+launch screens was chosen by exactly the screens it is meant for, as were all 45 iPhone and iPad profiles Playwright knows. Not
+checked: Safari, any real iPhone or iPad (the Share steps, the launch screens, the status bar, the keyboard fit), and the app's own
+screens on a phone-sized window.
+
 ## Assets
 
 Made by `scripts/make-parchment-art.py` (Python with Pillow and numpy) into `assets/parchment/`. Re-run it after changing a
@@ -212,7 +247,13 @@ src/components/parchment/  the pieces above
 src/components/desktop/    the rail, list and map page around the screens on a wide window
 src/app/**/*.web.tsx       the browser's screens, each beside the phone's
 src/app/+html.tsx          the page around the app on the web
+src/services/pwa.ts        the service worker's start, the install offer, which way to install applies (tested)
+src/services/viewportFit.ts  keeps the app above a phone's keyboard (tested)
+src/components/profile/InstallSection.tsx  the Me tab's Install card
+src/utils/iosScreens.json  the iPhone and iPad screen sizes that get a launch screen
+public/                    manifest, icons, launch screens, sw.js: copied into dist as they are
+scripts/make-pwa-assets.py
 scripts/make-parchment-art.py
 tsconfig.web.json          type-check of the browser build
-tests/unit/colors.test.ts, parchment.test.ts, web.test.ts, dialogQueue.test.ts, tileGrid.test.ts, themeContext.test.ts, webVariants.test.ts
+tests/unit/colors.test.ts, parchment.test.ts, web.test.ts, dialogQueue.test.ts, tileGrid.test.ts, themeContext.test.ts, webVariants.test.ts, pwa.test.ts, pwaFiles.test.ts, serviceWorker.test.ts, viewportFit.test.ts
 ```
