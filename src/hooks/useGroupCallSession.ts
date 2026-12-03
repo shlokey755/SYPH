@@ -32,19 +32,12 @@ import {
   updatePeerMedia,
   writePeer,
 } from '../services/groupCallService';
-import { notifyGroupCall, notifyGroupCallEnded } from '../services/pushSender';
+import { notifyGroupCall } from '../services/pushSender';
 import { getIceServers, getWebRTC, PeerEvents } from '../services/webrtc';
 import { CallType } from '../types';
 import { AudioRoute, nextRoute, RouteState } from '../utils/audioRoute';
 import { defaultSpeakerOn } from '../utils/call';
-import {
-  canJoin,
-  createPresenceTracker,
-  GroupEndReason,
-  PEER_BEAT_MS,
-  POINTER_BEAT_MS,
-  ringMayBeLive,
-} from '../utils/groupCall';
+import { canJoin, createPresenceTracker, GroupEndReason, PEER_BEAT_MS, POINTER_BEAT_MS } from '../utils/groupCall';
 import { createMesh, MeshPeerInfo, PeerConnectionLike } from '../utils/groupMesh';
 
 export type GroupCallPhase = 'preparing' | 'in-call' | 'ended';
@@ -120,8 +113,6 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
     let stopRouteUpdates: (() => void) | null = null;
     let audioRouted = false;
     let lastPointerBeat = 0;
-    /** When the call began (the pointer's `startedAt`). Until that is known, when this screen opened: never later than the call. */
-    let callStartedAt = Date.now();
     let beatTimer: ReturnType<typeof setInterval> | null = null;
     let expiryTimer: ReturnType<typeof setTimeout> | null = null;
     const sid = randomSessionId();
@@ -192,15 +183,7 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
       const lastOneOut = others().length === 0;
       joined = false;
       removePeer(conversationId, id, self.uid).catch(warn('leave'));
-      if (lastOneOut) {
-        endPointer(conversationId, id).catch(warn('end call'));
-        // Hung up while the rest of the group may still be ringing: phones where SYPH is closed ring from a push and would
-        // otherwise go on for the rest of the 45 seconds. A phone with SYPH open sees the pointer disappear and stops by itself.
-        const convo = conversationRef.current;
-        if (convo && ringMayBeLive(callStartedAt, Date.now())) {
-          void notifyGroupCallEnded({ callId: id, conversation: convo, callerUid: self.uid });
-        }
-      }
+      if (lastOneOut) endPointer(conversationId, id).catch(warn('end call'));
     };
 
     const finish = (reason: GroupEndReason) => {
@@ -408,7 +391,6 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
             return;
           }
           activeCallId = result.call.id;
-          callStartedAt = result.call.startedAt;
           if (result.kind === 'existing') {
             wantedType = result.call.type;
             if (wantedType === 'audio') {

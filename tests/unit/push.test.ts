@@ -16,7 +16,6 @@ import {
   buildMessagePushes,
   buildMissedCallPushes,
   chunk,
-  groupCallEndedTokens,
   isExpoPushToken,
   missedCallText,
   mirrorFromSettings,
@@ -246,44 +245,5 @@ describe('alerts while SYPH is closed', () => {
   it('a missed call uses the messages channel', () => {
     const [push] = buildMissedCallPushes({ callId: 'k1', conversationId: 'c1', callerName: 'A', type: 'audio', tokens: [T('new')] });
     assert.equal(push.channelId, MESSAGES_CHANNEL_ID);
-  });
-});
-
-describe('group call ended', () => {
-  const target = (uid: string, over: Record<string, unknown> = {}) => ({
-    uid,
-    tokens: [T(`${uid}-phone`)],
-    notificationsEnabled: true,
-    mutedChats: [] as string[],
-    alertTokens: [T(`${uid}-phone`)],
-    ...over,
-  });
-
-  it('goes to the devices that ring natively, of everyone who was rung', () => {
-    const tokens = groupCallEndedTokens([target('b'), target('c', { alertTokens: [T('c1'), T('c2')] })], 'g1');
-    assert.deepEqual(tokens, [T('b-phone'), T('c1'), T('c2')]);
-  });
-
-  it('skips a device that cannot ring natively (an older build gets no alert token)', () => {
-    assert.deepEqual(groupCallEndedTokens([target('b', { alertTokens: [] })], 'g1'), []);
-  });
-
-  it('skips people the ring skipped: account switch off, or this group muted', () => {
-    const off = target('b', { notificationsEnabled: false });
-    const muted = target('c', { mutedChats: ['g1'] });
-    const other = target('d', { mutedChats: ['another-group'] });
-    assert.deepEqual(groupCallEndedTokens([off, muted, other], 'g1'), [T('d-phone')]);
-  });
-
-  it('ignores people with no push record and drops repeated tokens', () => {
-    assert.deepEqual(groupCallEndedTokens([null, undefined, target('b'), target('b')], 'g1'), [T('b-phone')]);
-    assert.deepEqual(groupCallEndedTokens([], 'g1'), []);
-  });
-
-  it('builds the same silent push a 1-to-1 call uses, so the phone stops either kind', () => {
-    const pushes = buildCallEndedPushes({ callId: 'k9', tokens: groupCallEndedTokens([target('b')], 'g1') });
-    assert.equal(pushes.length, 1);
-    assert.deepEqual(pushes[0].data, { type: 'call-ended', callId: 'k9' });
-    assert.equal(pushes[0].title, undefined);
   });
 });
