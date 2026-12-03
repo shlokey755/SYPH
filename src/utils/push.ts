@@ -130,15 +130,6 @@ export function allowsCallPush(target: Pick<PushTarget, 'notificationsEnabled'>)
 }
 
 /**
- * The devices to send the silent "call ended" push to when a group call is hung up while it may still be ringing: the devices that
- * can ring while SYPH is closed (`alertTokens`) of everyone `notifyGroupCall` would have rung (account switch on, chat not muted).
- * A person who was never rung simply gets a push the phone ignores.
- */
-export function groupCallEndedTokens(targets: readonly (PushTarget | null | undefined)[], conversationId: string): string[] {
-  return unique(targets.flatMap((target) => (target && allowsMessagePush(target, conversationId) ? target.alertTokens : [])));
-}
-
-/**
  * Keeps only tokens the registry says belong to this user right now. A phone that moved to another account is
  * registered to the new owner, so the old owner's leftover token is dropped here and never gets their messages.
  * `owners` maps token -> uid from `pushTokens/{token}`; a token with no entry is unverified and is skipped.

@@ -24,10 +24,6 @@ import expo.modules.kotlin.modules.ModuleDefinition
  *   hideBubble()                                 remove it
  *   canDrawOverApps(), openOverlaySettings()     the "Display over other apps" permission and its settings page
  *   canUseFullScreen(), openFullScreenSettings() the full-screen call alert permission (Android 14+) and its page
- *   prepareCallAlerts()                          make the ringing notification channel now (else the first call makes it)
- *   canRingCalls()                               false when notifications are off for SYPH or the ringing channel was turned off
- *                                                or down from High in the phone's settings (no call can be seen or heard then)
- *   openCallNotificationSettings()               the ringing channel's page in the phone's settings (SYPH's, if notifications are off)
  *
  * Sound:
  *   playMessageSound(volume)                     the phone's notification sound once (a new message while SYPH is open)
@@ -157,22 +153,6 @@ class SyphCallServiceModule : Module() {
     Function("openFullScreenSettings") {
       val context = appContext.reactContext ?: return@Function false
       IncomingCallNotifier.openFullScreenSettings(context)
-    }
-
-    Function("prepareCallAlerts") {
-      val context = appContext.reactContext ?: return@Function false
-      IncomingCallNotifier.prepareChannel(context)
-    }
-
-    // True when Android cannot say, so a phone that cannot tell is never warned.
-    Function("canRingCalls") {
-      val context = appContext.reactContext ?: return@Function true
-      IncomingCallNotifier.canRing(context)
-    }
-
-    Function("openCallNotificationSettings") {
-      val context = appContext.reactContext ?: return@Function false
-      IncomingCallNotifier.openNotificationSettings(context)
     }
   }
 

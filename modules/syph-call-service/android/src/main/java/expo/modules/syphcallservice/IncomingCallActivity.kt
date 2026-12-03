@@ -67,27 +67,17 @@ class IncomingCallActivity : Activity() {
       ACTION_ACCEPT -> accept()
       ACTION_DECLINE -> decline()
       else -> {
-        // The call is already over (answered, declined, ended, or run out) and this is a late start of its screen: show nothing.
-        // `until` is when the ring stops (the notification times out then); without it, the longest a screen stays.
-        val until = intent?.getLongExtra(EXTRA_UNTIL, 0L) ?: 0L
-        val left = if (until > 0L) until - System.currentTimeMillis() else SCREEN_MAX_MS
-        if (IncomingCallNotifier.isHandled(key) || left <= 0L) {
-          finish()
-          return
-        }
         val title = intent?.getStringExtra(EXTRA_TITLE) ?: "SYPH call"
         val text = intent?.getStringExtra(EXTRA_TEXT) ?: "Incoming call"
         val isVideo = intent?.getBooleanExtra(EXTRA_VIDEO, false) ?: false
         setContentView(buildScreen(title, text, isVideo))
         handler.removeCallbacks(autoClose)
-        handler.postDelayed(autoClose, left.coerceAtMost(SCREEN_MAX_MS))
+        handler.postDelayed(autoClose, SCREEN_MAX_MS)
       }
     }
   }
 
   private fun accept() {
-    // Noted first: SYPH's JavaScript may start a moment later, see the call still "ringing" in the database, and must not ring it again.
-    IncomingCallNotifier.markHandled(key)
     CallServiceEvents.incomingAction("accept", key)
     IncomingCallNotifier.cancel(this)
     val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
@@ -125,7 +115,6 @@ class IncomingCallActivity : Activity() {
   }
 
   private fun decline() {
-    IncomingCallNotifier.markHandled(key)
     CallServiceEvents.incomingAction("decline", key)
     IncomingCallNotifier.cancel(this)
     finish()
@@ -231,10 +220,7 @@ class IncomingCallActivity : Activity() {
     private const val EXTRA_TEXT = "text"
     private const val EXTRA_VIDEO = "video"
 
-    /** When the ring stops, in milliseconds since 1970: the screen closes then, together with the notification. */
-    private const val EXTRA_UNTIL = "until"
-
-    /** The longest a screen stays when it was not told when the ring stops. */
+    /** The screen closes by itself after this long, a little over the longest a call rings. */
     private const val SCREEN_MAX_MS = 60_000L
 
     private const val BACKGROUND = 0xFF0B0F14.toInt()
@@ -246,14 +232,13 @@ class IncomingCallActivity : Activity() {
     @Volatile
     private var current: IncomingCallActivity? = null
 
-    fun screenIntent(context: Context, key: String, title: String, text: String, isVideo: Boolean, until: Long = 0L): Intent =
+    fun screenIntent(context: Context, key: String, title: String, text: String, isVideo: Boolean): Intent =
       Intent(context, IncomingCallActivity::class.java)
         .setAction(ACTION_SHOW)
         .putExtra(EXTRA_KEY, key)
         .putExtra(EXTRA_TITLE, title)
         .putExtra(EXTRA_TEXT, text)
         .putExtra(EXTRA_VIDEO, isVideo)
-        .putExtra(EXTRA_UNTIL, until)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
     fun actionIntent(context: Context, action: String, key: String): Intent =
