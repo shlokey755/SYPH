@@ -200,7 +200,7 @@ eas.json        build profiles
 | Done | Calls in the background and a full-screen call screen, add people to a call, contact profile with call history, tappable links, swipe to reply, animated emoji |
 | Done | Silhouettes, and Edges & angles: reshape avatars, bubbles, buttons, fields, cards and badges (phone only) |
 | Done | Browser version (pirate map) with chats, calls and a push gateway |
-| Done | Browser version installable as an app (Add to Home Screen on iPhone and iPad, an Install button on Android), opens offline, phone-sized fixes (no zoom on focus, keyboard fit) |
+| Done | Browser version installable as an app (Add to Home Screen on iPhone and iPad, an Install button on Android), opens offline, phone-sized fixes (no zoom on focus, keyboard fit, a tab bar that grows with its labels) |
 | Planned | Bring the phone's newer extras (profile, colour wheel, tappable links, shapes) to the browser version |
 | Not built | Google and phone sign-in, search across full message history, push to a closed installed browser copy |
 
