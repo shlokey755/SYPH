@@ -992,7 +992,15 @@ Swipe sideways anywhere on Chat, Me or Add to move to the next or previous tab. 
 | Tap, long-press (message menu, send button) | Unchanged |
 | Switching with the keyboard open | The keyboard closes, then the tab changes |
 
-The switch is instant (no sliding animation). A swipe that starts on a button or a list row cancels that touch and switches tab, so it never also presses the button.
+**The switch fades (Dec 3).** The new tab fades in over the old one in 280 ms, easing in and out (slow start, quicker middle, soft landing), instead of jumping. A tap on the tab bar fades the same way, so the two never feel different. It is not a page that follows your finger: the fade starts when you let go. With the phone's "remove animations" setting on, tabs switch instantly. JavaScript only, so it ships with the same `eas update`. A swipe that starts on a button or a list row cancels that touch and switches tab, so it never also presses the button.
+
+| Fade detail | Value |
+|-------------|-------|
+| Length and easing | 280 ms, `Easing.inOut(Easing.ease)` (`TAB_FADE_MS` in `utils/tabFade.ts`) |
+| Look | A cross-fade that never lets the background flash: the new tab rises quickly on top while the old one holds its opacity longer, so together they always cover at least 93% (a plain cross-fade leaves a quarter showing through in the middle) |
+| Thread | The navigator's own animation, on the phone's native animation thread, so a busy screen does not make it stutter |
+| First visit to a tab | The tab is built the first time it is opened (lazy), so that one fade can be a little less smooth on a slow phone. Later switches are smooth |
+| To change it | `TAB_FADE_MS` for the length, the curve in `tabFadeOpacity` (`utils/tabFade.ts`), the easing in `hooks/useTabFade.ts`. To fade on swipe only, or to slide instead, say so |
 
 | Where | Detail |
 |-------|--------|
@@ -1005,6 +1013,8 @@ How it works: React Native's own `PanResponder` (`hooks/useTabSwipe.ts`), set on
 
 **Checked:** both type-checks, the whole unit suite (11 new tests for the rules), the Android bundle, and a browser test of the gesture with the real component (15 checks: swipes both ways, ends do nothing, short or slow or vertical or diagonal drags do nothing, taps still press, a swipe starting on a button switches without pressing it, the real colour wheel keeps its drag, a quick short flick switches). **Nothing here has run on a phone.** The browser test uses React Native Web's version of the touch system, so scrolling lists on a real phone (the chat list) is the part to check by hand.
 
+**Checked for the fade:** both type-checks, 12 new unit tests (`tests/unit/tabFade.test.ts`: the curve, that nothing shows through while the tabs swap, the options are wired into the layout and the browser layout is untouched), and the real expo-router tab navigator run headless with the fade options, sampled every 35 ms: Chat to Me, Me back to Chat and Chat to Add (skipping Me) all gave the same eased curve (new tab 0, 0.09, 0.29, 0.52, 0.75, 0.90, 0.97, 1.00 and the old one the mirror image, done by 280 ms). That run had the animation driven from JavaScript (jest cannot run the native thread); on a phone the same animation runs natively. **Not run on a phone**, so how smooth it feels on a real screen is yours to judge.
+
 | Test (phone, after `eas update`) | Expect |
 |----------------------------------|--------|
 | On Chat, swipe left | Me opens. Swipe left again: Add opens |
@@ -1015,8 +1025,12 @@ How it works: React Native's own `PanResponder` (`hooks/useTabSwipe.ts`), set on
 | Me tab: drag the colour wheel, and any slider, sideways | They move; the tab stays |
 | Me tab: swipe on empty space or on a section card | Tab changes |
 | Open the keyboard (Add tab search), then swipe | The keyboard closes and the tab changes |
-| Tap the tab bar buttons | Work as before |
-| Use the browser version | No swipe; unchanged |
+| Tap the tab bar buttons | Switch, with the same fade |
+| Swipe left on Chat, watch the screen | Chat fades out as Me fades in, over about a quarter of a second, with no dark flash in between |
+| Swipe back right, then jump Chat to Add with the tab bar | Same fade each time |
+| Switch tabs in quick succession | Each fade follows the last without freezing or a stuck half-faded screen |
+| Turn on the phone's "remove animations", then swipe | Tabs switch instantly |
+| Use the browser version | No swipe, no fade; unchanged |
 
 ## 2. Data model (Firestore)
 

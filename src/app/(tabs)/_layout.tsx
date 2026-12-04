@@ -8,6 +8,7 @@ import { PushNotificationsBridge } from '../../components/PushNotificationsBridg
 import { SwipeTabs } from '../../components/SwipeTabs';
 import { useTheme } from '../../hooks/themeContext';
 import { useConversations } from '../../hooks/useConversations';
+import { useTabFade } from '../../hooks/useTabFade';
 
 /** Each tab's content is wrapped so a sideways swipe moves to the next or previous tab (the tab bar still works). */
 const swipeLayout = ({
@@ -28,6 +29,7 @@ export default function TabsLayout() {
   const { themeColors } = useTheme();
   const { unreadTotal } = useConversations();
   const insets = useSafeAreaInsets();
+  const fade = useTabFade();
 
   return (
     <>
@@ -35,6 +37,7 @@ export default function TabsLayout() {
     <Tabs
       screenLayout={swipeLayout}
       screenOptions={{
+        ...fade, // the new tab fades in over the old one, with an ease (a swipe and a tap on the tab bar alike)
         headerShown: false,
         tabBarStyle: {
           backgroundColor: themeColors.cardBackground,
