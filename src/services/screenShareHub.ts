@@ -52,6 +52,12 @@ export interface PointerInput {
   name: string;
 }
 
+/** A key the controller pressed, for the page to type. */
+export interface KeyInput {
+  key: string;
+  name: string;
+}
+
 export interface HubDeps<S> {
   rules: ShareRules;
   /** Whether this browser can capture a screen at all. */
@@ -62,6 +68,8 @@ export interface HubDeps<S> {
   release: (stream: S) => void;
   /** The page acts on a click or scroll from the controller. */
   onInput?: (input: PointerInput) => void;
+  /** The page types a key from the controller. */
+  onKey?: (input: KeyInput) => void;
   now?: () => number;
 }
 
@@ -113,9 +121,11 @@ export function createShareHub<S extends { id: string }>(deps: HubDeps<S>) {
   const {
     ASK_TIMEOUT_MS,
     MAX_CLICKS_PER_SECOND,
+    MAX_KEYS_PER_SECOND,
     MAX_POINTER_PER_SECOND,
     NO_CONTROL,
     controlPeer,
+    isSendableKey,
     createRateLimiter,
     mayPoint,
     onAnswer,
@@ -141,6 +151,7 @@ export function createShareHub<S extends { id: string }>(deps: HubDeps<S>) {
   let askTimer: ReturnType<typeof setTimeout> | null = null;
   const allowPointer = createRateLimiter(MAX_POINTER_PER_SECOND, now);
   const allowClick = createRateLimiter(MAX_CLICKS_PER_SECOND, now);
+  const allowKey = createRateLimiter(MAX_KEYS_PER_SECOND, now);
 
   let state: ShareState<S> = {
     supported: false,
@@ -329,6 +340,11 @@ export function createShareHub<S extends { id: string }>(deps: HubDeps<S>) {
         }
         return;
       }
+      case 'key': {
+        if (!mayPoint(state.control, peer) || !allowKey()) return;
+        deps.onKey?.({ key: message.key, name: nameOf(peer) });
+        return;
+      }
       case 'sdp':
         return; // the link deals with negotiation itself; one that reaches here is ignored
     }
@@ -434,6 +450,13 @@ export function createShareHub<S extends { id: string }>(deps: HubDeps<S>) {
     sendTo(control.peer, { t: 'ptr', k, x, y, dx, dy });
   };
 
+  /** A key from the controller (one character or a named key; see rules.isSendableKey). */
+  const sendKey = (key: string) => {
+    const control = state.control;
+    if (control.kind !== 'controlling' || !isSendableKey(key) || !allowKey()) return;
+    sendTo(control.peer, { t: 'key', key });
+  };
+
   const dismissNotice = (id: number) => {
     if (state.notice?.id === id) set({ notice: null });
   };
@@ -465,6 +488,7 @@ export function createShareHub<S extends { id: string }>(deps: HubDeps<S>) {
     answerControl,
     endControl,
     sendPointer,
+    sendKey,
     dismissNotice,
   };
 }

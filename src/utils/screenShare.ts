@@ -23,6 +23,22 @@ export const MAX_POINTER_PER_SECOND = 90;
 /** The most clicks per second a controller may make. */
 export const MAX_CLICKS_PER_SECOND = 8;
 
+/** Most keys a controller can send in a second (fast typing is about 15; this leaves room for key repeat). */
+export const MAX_KEYS_PER_SECOND = 40;
+
+/** The keys that are not a character but do something. Anything else must be one character. */
+export const NAMED_KEYS = [
+  'Enter', 'Backspace', 'Delete', 'Tab', 'Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End',
+] as const;
+
+/** Whether `key` (a KeyboardEvent's `key`) is one the controller may send: a single typed character or a named key. */
+export function isSendableKey(key: unknown): key is string {
+  if (typeof key !== 'string') return false;
+  if ((NAMED_KEYS as readonly string[]).includes(key)) return true;
+  // one character (a surrogate pair, such as an emoji, counts as one), and not a control character
+  return [...key].length === 1 && !/[\u0000-\u001f\u007f]/.test(key);
+}
+
 export interface SdpDescription {
   type: 'offer' | 'answer';
   sdp: string;
@@ -44,7 +60,9 @@ export type ShareMessage =
   | { t: 'deny'; why: DenyReason }
   | { t: 'end' }
   /** Pointer position as a fraction (0 to 1) of the shared picture; `dx` / `dy` are scroll amounts for `wheel`. */
-  | { t: 'ptr'; k: PointerKind; x: number; y: number; dx: number; dy: number };
+  | { t: 'ptr'; k: PointerKind; x: number; y: number; dx: number; dy: number }
+  /** A key the controller pressed: one typed character, or one of NAMED_KEYS. No shortcuts (Ctrl, Alt, Meta) are ever sent. */
+  | { t: 'key'; key: string };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -98,6 +116,8 @@ export function parseShareMessage(raw: unknown): ShareMessage | null {
       if (!isFraction(value.x) || !isFraction(value.y)) return null;
       return { t: 'ptr', k: value.k, x: value.x, y: value.y, dx: clampWheel(value.dx), dy: clampWheel(value.dy) };
     }
+    case 'key':
+      return isSendableKey(value.key) ? { t: 'key', key: value.key } : null;
     default:
       return null;
   }

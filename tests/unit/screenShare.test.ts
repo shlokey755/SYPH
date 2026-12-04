@@ -14,6 +14,7 @@ import {
   controlPeer,
   createRateLimiter,
   encodeShareMessage,
+  isSendableKey,
   mayPoint,
   onAnswer,
   onAsk,
@@ -102,6 +103,28 @@ describe('parseShareMessage', () => {
       id: 'a',
       controllable: false,
     });
+  });
+});
+
+describe('keys', () => {
+  it('accepts typed characters and the named keys', () => {
+    for (const key of ['a', 'Z', '7', ' ', '€', '😀', 'Enter', 'Backspace', 'Delete', 'Tab', 'Escape', 'ArrowLeft', 'ArrowDown', 'Home', 'End']) {
+      assert.equal(isSendableKey(key), true, key);
+    }
+  });
+
+  it('refuses shortcuts, modifier keys, function keys and anything long or odd', () => {
+    for (const key of ['Control', 'Shift', 'Meta', 'Alt', 'F5', 'PageDown', 'ab', '', '\n', '\u007f', 'enter']) {
+      assert.equal(isSendableKey(key), false, JSON.stringify(key));
+    }
+    assert.equal(isSendableKey(65), false);
+    assert.equal(isSendableKey(null), false);
+  });
+
+  it('parses a key message and rebuilds it from the known field only', () => {
+    assert.deepEqual(parseShareMessage('{"t":"key","key":"a","extra":1}'), { t: 'key', key: 'a' });
+    assert.equal(parseShareMessage('{"t":"key","key":"Control"}'), null);
+    assert.equal(parseShareMessage('{"t":"key"}'), null);
   });
 });
 

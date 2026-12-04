@@ -54,6 +54,7 @@ export const screenShare = {
   answerControl: (_allow: boolean) => {},
   endControl: nothing,
   sendPointer: (_kind: 'move' | 'click' | 'wheel', _x: number, _y: number, _dx?: number, _dy?: number) => {},
+  sendKey: (_key: string) => {},
   dismissNotice: (_id: number) => {},
 };
 

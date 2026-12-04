@@ -7,14 +7,15 @@
  * What control can do here, and cannot: while the sharer has said yes, the controller's pointer is drawn on the sharer's SYPH page
  * and their clicks and scrolling are carried out on it, as if the sharer had made them. It is offered only when the sharer picked
  * this very tab in the browser's picker (the browser's capture-handle check says so), because only then does the picture the
- * controller points at match the page being acted on. A web page cannot move the mouse or press keys in other windows or apps,
- * and this sends no keystrokes at all.
+ * controller points at match the page being acted on. Typing goes into whatever field is focused on that page (the controller can
+ * click a field to focus it); shortcuts (Ctrl, Alt, Meta) are never sent, and password fields are never typed into. A web page cannot
+ * move the mouse or press keys in other windows or apps.
  */
 
 import { useSyncExternalStore } from 'react';
 import * as rules from '../utils/screenShare';
 import { createRtcShareLink } from './rtcShareLink';
-import { type Capture, type PointerInput, type ShareState, createShareHub } from './screenShareHub';
+import { type Capture, type KeyInput, type PointerInput, type ShareState, createShareHub } from './screenShareHub';
 
 export interface ShareLinkOptions {
   /** This connection's id in the call (a person's id; any fixed word in a 1-to-1 call). */
@@ -143,9 +144,95 @@ function applyRemoteInput(input: PointerInput): void {
   else clickAt(element, point.x, point.y);
 }
 
+// ---------- typing ----------
+
+const FIELD = 'input, textarea';
+const TEXT_INPUT_TYPES = ['text', 'search', 'email', 'url', 'tel', 'number', ''];
+
+/** A text field that takes typing. Password fields are left alone: nothing a controller sends may land in one. */
+const typable = (element: Element | null): element is HTMLInputElement | HTMLTextAreaElement =>
+  !!element &&
+  element.matches(FIELD) &&
+  !(element as HTMLInputElement).readOnly &&
+  !(element as HTMLInputElement).disabled &&
+  (element instanceof HTMLTextAreaElement || TEXT_INPUT_TYPES.includes((element as HTMLInputElement).type));
+
+/** Sets a field's text the way typing does, so React (which watches the browser's own setter) sees the change. */
+function setFieldText(field: HTMLInputElement | HTMLTextAreaElement, text: string, caret: number): void {
+  const proto = field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(field, text);
+  try {
+    field.setSelectionRange(caret, caret);
+  } catch {
+    // a field type that has no caret (number)
+  }
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function editField(field: HTMLInputElement | HTMLTextAreaElement, key: string): void {
+  const text = field.value;
+  let start = field.selectionStart ?? text.length;
+  let end = field.selectionEnd ?? start;
+  const caret = (position: number) => {
+    try {
+      field.setSelectionRange(position, position);
+    } catch {
+      // no caret in this field type
+    }
+  };
+  if (key === 'Backspace') {
+    if (start === end && start > 0) start -= 1;
+    if (start !== end) setFieldText(field, text.slice(0, start) + text.slice(end), start);
+  } else if (key === 'Delete') {
+    if (start === end && end < text.length) end += 1;
+    if (start !== end) setFieldText(field, text.slice(0, start) + text.slice(end), start);
+  } else if (key === 'ArrowLeft') caret(start === end ? Math.max(0, start - 1) : start);
+  else if (key === 'ArrowRight') caret(start === end ? Math.min(text.length, end + 1) : end);
+  else if (key === 'Home' || key === 'ArrowUp') caret(0);
+  else if (key === 'End' || key === 'ArrowDown') caret(text.length);
+  else if (key === 'Enter') {
+    if (field instanceof HTMLTextAreaElement) setFieldText(field, text.slice(0, start) + '\n' + text.slice(end), start + 1);
+  } else if ([...key].length === 1) {
+    setFieldText(field, text.slice(0, start) + key + text.slice(end), start + key.length);
+  }
+}
+
+/** Moves focus to the next (or previous) thing a person could tab to. */
+function moveFocus(from: Element | null): void {
+  const all = Array.from(document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')).filter(
+    (element) => element.tabIndex >= 0 && !(element as HTMLInputElement).disabled && !element.closest(`[${NO_REMOTE_ATTRIBUTE}]`)
+  );
+  if (all.length === 0) return;
+  const at = from ? all.indexOf(from as HTMLElement) : -1;
+  all[(at + 1) % all.length].focus();
+}
+
+/** A controller's key, typed on this page: the page sees it first (shortcuts and handlers), then it does what the key does. */
+export function applyRemoteKey(input: KeyInput): void {
+  if (typeof document === 'undefined') return;
+  const target = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.body;
+  // A password field takes nothing, not even key events, and the share bar is out of reach.
+  if (target.closest(`[${NO_REMOTE_ATTRIBUTE}]`)) return;
+  if (target instanceof HTMLInputElement && target.type === 'password') return;
+
+  const init = { key: input.key, bubbles: true, cancelable: true, composed: true, view: window };
+  const notPrevented = target.dispatchEvent(new KeyboardEvent('keydown', init));
+  if (notPrevented) {
+    if (typable(target)) {
+      if (input.key === 'Tab') moveFocus(target);
+      else editField(target, input.key);
+    } else if (input.key === 'Tab') moveFocus(target);
+    else if ((input.key === 'Enter' || input.key === ' ') && target.matches('button, [role="button"], a[href]')) (target as HTMLElement).click();
+    else if (target instanceof HTMLElement && target.isContentEditable && [...input.key].length === 1) {
+      document.execCommand('insertText', false, input.key);
+    }
+  }
+  target.dispatchEvent(new KeyboardEvent('keyup', init));
+}
+
 // ---------- the hub ----------
 
-const hub = createShareHub<MediaStream>({ rules, supported, capture, release, onInput: applyRemoteInput });
+const hub = createShareHub<MediaStream>({ rules, supported, capture, release, onInput: applyRemoteInput, onKey: applyRemoteKey });
 
 /**
  * Joins a call connection to the hub and returns the function that leaves. Called by the call hooks for every connection they
@@ -178,6 +265,7 @@ export const screenShare = {
   answerControl: hub.answerControl,
   endControl: hub.endControl,
   sendPointer: hub.sendPointer,
+  sendKey: hub.sendKey,
   dismissNotice: hub.dismissNotice,
 };
 

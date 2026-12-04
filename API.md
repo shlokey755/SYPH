@@ -1097,21 +1097,21 @@ A new **Animations** card in the Me tab (below Edges & angles) picks how SYPH mo
 
 ### 1.25 Screen sharing and "take control" (web only; JavaScript, nothing to set up)
 
-In a browser call (1-to-1 or group) there is a **Share your screen** button on the plank. The other people see the screen in place of the call picture. They can **Ask to control**; the sharer sees "X wants to control your SYPH screen" with Allow / Deny, and "Stop control" at any time.
+In a browser call (1-to-1 or group) there is a **Share your screen** button on the plank. The other people see the screen in place of the call picture. They can **Ask to control** (pointer, clicks, scrolling and typing); the sharer sees "X wants to control your SYPH screen" with Allow / Deny, and "Stop control" at any time.
 
 | Part | Where |
 |------|-------|
-| Message format, limits, picture geometry, control states | `src/utils/screenShare.ts` (25 tests) |
-| Who is sharing and who controls whom, no browser needed | `src/services/screenShareHub.ts` (28 tests) |
+| Message format, limits, picture geometry, control states | `src/utils/screenShare.ts` (28 tests) |
+| Who is sharing and who controls whom, no browser needed | `src/services/screenShareHub.ts` (30 tests) |
 | The browser end: a data channel beside the call and renegotiation to add or remove the screen | `src/services/rtcShareLink.ts` |
 | The picker, acting on the page, the hooks | `src/services/screenShare.web.ts` (the phone's `screenShare.ts` does nothing) |
 | Drawing: button, shared screen, sharer's bar, controller's pointer | `src/components/call/ScreenShareUI.web.tsx`, mounted by the web call screens and `_layout.web.tsx` |
 
 How it works: each call connection gets a negotiated data channel (id 1). Offers and answers for adding a screen travel over it (Firestore and its rules are untouched), and control messages travel over it too. One person controls at a time; a request not answered in 30 s is dropped.
 
-**What control is, and is not.** It acts inside the sharer's SYPH tab only: the controller's pointer is drawn there and their clicks and scrolling are carried out on the page. It is offered only when the sharer picked *this tab* in the browser's picker (Chrome and Edge can tell; elsewhere the screen is view-only). No keystrokes are sent, and a web page cannot control other windows or apps. The sharer's bar cannot be clicked remotely.
+**What control is, and is not.** It acts inside the sharer's SYPH tab only: the controller's pointer is drawn there and their clicks and scrolling are carried out on the page. It is offered only when the sharer picked *this tab* in the browser's picker (Chrome and Edge can tell; elsewhere the screen is view-only). The controller can click a field on the shared page and type in it (characters, Enter, Backspace, Delete, arrows, Home, End, Tab; Enter or Space presses a focused button). Shortcuts (Ctrl, Alt, Meta) are never sent, password fields are never typed into, and the sharer's bar cannot be reached remotely. A web page cannot control other windows or apps.
 
-**Checked:** 53 new unit tests; both call hooks' existing tests; and a real two-peer run in Chromium on the compiled share modules (channel opens, screen frames arrive, request/allow/click/scroll/release, both people sharing, stop clears). **Not yet run:** the React screens in a browser, a real picker, a group call with three people.
+**Checked:** 58 new unit tests; both call hooks' existing tests; and a real two-peer run in Chromium on the compiled share modules (channel opens, screen frames arrive, request/allow/click/scroll/release, both people sharing, stop clears). **Not yet run:** the React screens in a browser, a real picker, a group call with three people.
 
 ## 2. Data model (Firestore)
 

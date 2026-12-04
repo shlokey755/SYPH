@@ -3,6 +3,8 @@
  * What screen sharing looks like in a browser's call screens: the button on the plank, the shared screen with its "Ask to control"
  * strip, the bar on the sharer's page (who is looking, who is controlling, stop), and the controller's pointer drawn over the sharer's
  * page. The rules are in services/screenShareHub.ts; this only draws them and passes on the viewer's pointer.
+ * While controlling, the viewer's keys (typed characters, Enter, Backspace, arrows) go to the sharer's focused field; shortcuts stay with
+ * the viewer's own browser.
  * The bar and dialogs carry NO_REMOTE_ATTRIBUTE so a controller can never click "Stop" away. A phone never loads this file.
  */
 
@@ -41,6 +43,11 @@ export function RemoteScreen({ style }: { style?: object }) {
   const video = useRef<HTMLVideoElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0, vw: 0, vh: 0 });
   const controlling = share.control.kind === 'controlling';
+
+  // Typing goes to the shared page as soon as control is given, without another click.
+  useEffect(() => {
+    if (controlling) box.current?.focus();
+  }, [controlling]);
 
   useEffect(() => {
     const element = video.current;
@@ -109,7 +116,7 @@ export function RemoteScreen({ style }: { style?: object }) {
   );
 
   let bar: React.ReactNode;
-  if (share.control.kind === 'controlling') bar = strip(`You are controlling ${remote.name}'s screen`, screenShare.endControl, 'Release control');
+  if (share.control.kind === 'controlling') bar = strip(`You are controlling ${remote.name}'s screen. Click a field, then type.`, screenShare.endControl, 'Release control');
   else if (share.control.kind === 'asking') bar = strip(`${remote.name}'s screen`, null, 'Waiting for them to allow…');
   else if (remote.controllable) bar = strip(`${remote.name}'s screen`, screenShare.askControl, 'Ask to control');
   else bar = strip(`${remote.name}'s screen`, null, 'View only');
@@ -120,7 +127,14 @@ export function RemoteScreen({ style }: { style?: object }) {
         {bar}
         <div
           ref={box}
-          style={{ position: 'relative', flex: 1, minHeight: 0, cursor: controlling ? 'crosshair' : 'default', touchAction: 'none', userSelect: 'none' }}
+          tabIndex={controlling ? 0 : -1}
+          style={{ position: 'relative', flex: 1, minHeight: 0, cursor: controlling ? 'crosshair' : 'default', touchAction: 'none', userSelect: 'none', outline: 'none' }}
+          onKeyDown={(event) => {
+            if (!controlling || event.ctrlKey || event.metaKey || event.altKey) return; // browser shortcuts stay here
+            if (event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            screenShare.sendKey(event.key);
+          }}
           onPointerMove={(event) => {
             if (!controlling) return;
             const at = toFraction(event);
@@ -128,6 +142,7 @@ export function RemoteScreen({ style }: { style?: object }) {
           }}
           onClick={(event) => {
             if (!controlling) return;
+            box.current?.focus(); // so typing now goes to the shared page
             const at = toFraction(event);
             if (at) screenShare.sendPointer('click', at.x, at.y);
           }}
@@ -184,7 +199,7 @@ export function ShareBanner() {
       row(
         'ask',
         <>
-          <span>{share.controlName} wants to control your SYPH screen</span>
+          <span>{share.controlName} wants to control your SYPH screen (pointer and typing)</span>
           <button type="button" style={button(c, true)} onClick={() => screenShare.answerControl(true)}>Allow</button>
           <button type="button" style={button(c)} onClick={() => screenShare.answerControl(false)}>Deny</button>
         </>
@@ -195,7 +210,7 @@ export function ShareBanner() {
       row(
         'controlled',
         <>
-          <span>{share.controlName} is controlling your screen</span>
+          <span>{share.controlName} is controlling your screen and can type</span>
           <button type="button" style={button(c, true)} onClick={screenShare.endControl}>Stop control</button>
         </>
       )

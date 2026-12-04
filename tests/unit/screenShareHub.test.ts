@@ -26,6 +26,7 @@ interface FakeStream {
 interface Person {
   hub: ShareHub<FakeStream>;
   inputs: PointerInput[];
+  keys: string[];
   released: FakeStream[];
   /** Makes the next screen picked controllable or not, or makes the picker fail. */
   next: { stream: FakeStream; controllable: boolean } | 'cancel';
@@ -35,10 +36,12 @@ interface Person {
 
 function person(streamId: string, controllable = true): Person {
   const inputs: PointerInput[] = [];
+  const keys: string[] = [];
   const released: FakeStream[] = [];
   const me: Person = {
     hub: undefined as unknown as ShareHub<FakeStream>,
     inputs,
+    keys,
     released,
     next: { stream: { id: streamId }, controllable },
     endCapture: () => {},
@@ -59,6 +62,7 @@ function person(streamId: string, controllable = true): Person {
     },
     release: (stream) => released.push(stream),
     onInput: (input) => inputs.push(input),
+    onKey: (input) => keys.push(`${input.name}:${input.key}`),
   };
   me.hub = createShareHub<FakeStream>(deps);
   return me;
@@ -252,6 +256,31 @@ describe('taking control', () => {
       { k: 'click', x: 0.1, y: 0.2, dx: 0, dy: 0, name: 'ben' },
       { k: 'wheel', x: 0.3, y: 0.4, dx: 0, dy: 120, name: 'ben' },
     ]);
+  });
+
+  it('types the controller\'s keys on the sharer\'s page, and only while allowed', async () => {
+    const { ann, ben } = await shared();
+    ben.hub.sendKey('a'); // not asked yet
+    ben.hub.askControl();
+    ben.hub.sendKey('b'); // asked, not allowed
+    ann.hub.answerControl(true);
+    ben.hub.sendKey('h');
+    ben.hub.sendKey('Enter');
+    ben.hub.sendKey('Control'); // never sent
+    ann.hub.handleMessage('cat', { t: 'key', key: 'x' }); // from someone who is not the controller
+    assert.deepEqual(ann.keys, ['ben:h', 'ben:Enter']);
+    ben.hub.endControl();
+    ben.hub.sendKey('z');
+    assert.deepEqual(ann.keys, ['ben:h', 'ben:Enter']);
+  });
+
+  it('drops keys that arrive faster than a person can type', async () => {
+    const { ann, ben } = await shared();
+    ben.hub.askControl();
+    ann.hub.answerControl(true);
+    for (let i = 0; i < 200; i += 1) ann.hub.handleMessage('ben', { t: 'key', key: 'a' });
+    assert.ok(ann.keys.length <= 40, `got ${ann.keys.length}`);
+    assert.ok(ann.keys.length > 0);
   });
 
   it('does nothing until the sharer has said yes', async () => {
