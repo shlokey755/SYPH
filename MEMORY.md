@@ -135,7 +135,7 @@ Checked in the build environment (Oct 27, PRs #9, #6, #7, #8, #10 and #12 merged
 - Push is client-sent: the sender's phone must be online, any signed-in user can read another user's device tokens one at a time, and group changes (rename, remove, leave) do not push without the optional relay.
 - Android only in practice: iOS builds and push need a paid Apple developer account.
 - If the optional relay is ever used, run exactly one instance and set `EXPO_PUBLIC_PUSH_MODE="relay"`.
-- Web is not a supported target (no `react-native-web` dependency).
+- Web is not a supported target (no `react-native-web` dependency), though `*.web.tsx` screens exist. Web-only screen sharing and in-tab "take control" for calls: API.md 1.25.
 - `syph.backup/` in the repo is an old copy of some files and is not used by the app; it can be deleted when you are sure you do not need it.
 
 ## If something breaks

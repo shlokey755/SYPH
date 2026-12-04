@@ -30,6 +30,7 @@
     "src/components/call/ControlButton.tsx",
     "src/components/call/ParticipantTile.tsx",
     "src/components/call/ReturnToCallBubble.tsx",
+    "src/components/call/ScreenShareUI.tsx",
     "src/components/chat/DateSeparator.tsx",
     "src/components/chat/ForwardPicker.tsx",
     "src/components/chat/GifPicker.tsx",
@@ -50,6 +51,7 @@
     "src/hooks/themeContext.tsx",
     "src/hooks/toastNotifications.tsx",
     "src/services/callAudio.ts",
+    "src/services/screenShare.ts",
     "src/services/webrtc.ts"
   ]
 }

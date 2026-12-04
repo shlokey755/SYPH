@@ -34,6 +34,7 @@ import {
   stopCallAudio,
 } from '../services/callAudio';
 import { notifyCall, notifyMissedCall } from '../services/pushSender';
+import { attachShareLink, isShareStream } from '../services/screenShare';
 import { getIceServers, getWebRTC, PeerEvents } from '../services/webrtc';
 import { Call, CallCandidate, CallStatus, CallType } from '../types';
 import { AudioRoute, nextRoute, RouteState } from '../utils/audioRoute';
@@ -126,6 +127,7 @@ export function useCallSession({ callId, outgoing, me }: Params) {
 
     let pc: InstanceType<NonNullable<ReturnType<typeof getWebRTC>>['RTCPeerConnection']> | null = null;
     let stream: MediaStream | null = null;
+    let detachShare: (() => void) | null = null; // web only: the screen-share link on this connection
 
     const unsubs: (() => void)[] = [];
     let ringTimer: ReturnType<typeof setTimeout> | null = null;
@@ -148,6 +150,8 @@ export function useCallSession({ callId, outgoing, me }: Params) {
         stopCallAudio();
       }
       stream?.getTracks().forEach((t) => t.stop());
+      detachShare?.();
+      detachShare = null;
       try {
         pc?.close();
       } catch {
@@ -257,7 +261,7 @@ export function useCallSession({ callId, outgoing, me }: Params) {
     };
 
     /** Returns false when media could not be opened (the call has already been ended in that case). */
-    const openMediaAndPeer = async (type: CallType): Promise<boolean> => {
+    const openMediaAndPeer = async (type: CallType, otherName: string): Promise<boolean> => {
       try {
         const media = await WebRTC.mediaDevices.getUserMedia({
           audio: true,
@@ -294,6 +298,9 @@ export function useCallSession({ callId, outgoing, me }: Params) {
       const peer = new WebRTC.RTCPeerConnection({ iceServers: getIceServers() });
       pc = peer;
       stream.getTracks().forEach((track) => peer.addTrack(track, stream!));
+      // Web only (a phone gets a function that does nothing): a data channel for screen sharing, made before the offer so that
+      // it is part of it. The callee is the polite side if both offer at once.
+      detachShare = attachShareLink(peer, { peer: 'peer', name: otherName, polite: !isCaller });
 
       const events = peer as unknown as PeerEvents;
       events.addEventListener('icecandidate', (event) => {
@@ -303,7 +310,8 @@ export function useCallSession({ callId, outgoing, me }: Params) {
       });
       events.addEventListener('track', (event) => {
         const remote = event.streams[0];
-        if (remote) setRemoteStream(remote);
+        // A shared screen arrives as a stream of its own and must not replace the other person's camera.
+        if (remote && !isShareStream(remote.id)) setRemoteStream(remote);
       });
       // Both events are wired because platforms differ in which one they reliably emit.
       events.addEventListener('connectionstatechange', () => {
@@ -327,7 +335,7 @@ export function useCallSession({ callId, outgoing, me }: Params) {
         return;
       }
       setPhase('preparing');
-      if (!(await openMediaAndPeer(incoming.type))) {
+      if (!(await openMediaAndPeer(incoming.type, incoming.callerName))) {
         // Tell the caller to stop ringing. When the screen was left instead, the cleanup has already declined.
         if (!disposed) declineCall(incoming.id).catch(warn('decline after media failure'));
         return;
@@ -406,7 +414,7 @@ export function useCallSession({ callId, outgoing, me }: Params) {
     // ---------- starting ----------
 
     const startOutgoing = async (plan: OutgoingCall) => {
-      if (!(await openMediaAndPeer(plan.type))) return;
+      if (!(await openMediaAndPeer(plan.type, plan.callee.username))) return;
       try {
         const offer = await pc!.createOffer({
           offerToReceiveAudio: true,
