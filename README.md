@@ -9,12 +9,13 @@
   <img src="https://img.shields.io/badge/Firebase-Auth%20%2B%20Firestore-FFCA28?style=flat&logo=firebase&logoColor=black" alt="Firebase">
   <img src="https://img.shields.io/badge/WebRTC-calls-333333?style=flat&logo=webrtc&logoColor=white" alt="WebRTC">
   <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=flat&logo=android&logoColor=white" alt="Android">
+  <img src="https://img.shields.io/badge/Web-installable%20app-5A0FC8?style=flat&logo=pwa&logoColor=white" alt="Web, installable as an app">
 </p>
 
 <p align="center">
   <b>SYPH</b> is a real-time chat app for friends, built with React Native and Firebase,<br>
-  offering one-to-one and group chats, GIFs, themes and a colour wheel, read receipts, tappable links, push notifications,<br>
-  and voice and video calls. Android first, with a browser version beside it.
+  offering one-to-one and group chats, GIFs, themes, a colour wheel and changeable shapes, read receipts, tappable links, push notifications,<br>
+  and voice and video calls. Android first, with a browser version beside it that installs as an app, also on an iPhone or iPad.
 </p>
 
 ---
@@ -23,24 +24,29 @@
 
 | | What you get |
 |---|---|
-| **Chat** | One-to-one and group chats in real time. Reply (or swipe a message to the right), forward, copy, and delete for me or for everyone. Messages are grouped by day, with a typing indicator and in-chat search. A message of only emoji plays as an animated emoji. |
+| **Chat** | One-to-one and group chats in real time. Reply (or swipe a message to the right), forward, copy, and delete for me or for everyone. Messages are grouped by day, with a typing indicator and in-chat search. A message of only emoji plays as an animated emoji. Long-press a chat in the list to delete it from your list; a new message brings it back. |
+| **People and groups** | The Add tab finds people by the start of their username. Start a one-to-one chat, or pick two or more people (and an optional name) for a group. A group's details list its members, and anyone can leave; the creator can also rename it and add or remove people. |
 | **Links** | Web links in messages are underlined and tappable. A YouTube video or Short plays in an in-app pop-up; any other link opens in the browser or the app that handles it. |
 | **Link previews** | YouTube and Shorts links also get a card (thumbnail, title, channel) that plays in the same pop-up. A removed video shows "Video unavailable". Free, no key. |
-| **Receipts** | A clock while sending, one tick when sent, two when delivered. Your bubble turns hollow once it is read (in a group, once everyone has seen it). Until then a group shows who has seen it as an avatar queue; tap it to see each reader and when. |
+| **Receipts** | A clock while sending, one tick when sent, two when delivered. Your bubble turns hollow once it is read (in a group, once everyone has seen it). Until then a group shows who has seen it as an avatar queue; tap it to see each reader and when. A text message that could not be sent stays on screen with a red alert; tap it to try again or delete it. |
 | **GIFs** | Built-in Giphy picker, preloaded when a chat opens (needs a free Giphy key). |
-| **Calls** | One-to-one audio and video, with an audio button that steps through Bluetooth, wired headset, speaker and earpiece. Group calls with up to 4 on video or 6 on voice. Add people to a one-to-one call and it becomes a group call. Calls keep running in the background with an End call notification. |
-| **Ringing** | The phone's own ringtone and notification sound. When SYPH is not on screen, a ringing call opens a full-screen call screen over other apps and the lock screen. |
-| **Notifications** | Push alerts while the app is closed, per-chat mute and a global switch. |
+| **Calls** | One-to-one audio and video, with an audio button that steps through Bluetooth, wired headset, speaker and earpiece. Group calls with up to 4 on video or 6 on voice. Add people to a one-to-one call and it becomes a group call. Calls keep running in the background with an End call notification and a floating bubble to get back to them. A group chat with a call in progress shows a Join bar. |
+| **Ringing** | The phone's own ringtone and notification sound. When SYPH is not on screen, a ringing call opens a full-screen call screen over other apps and the lock screen. At start SYPH asks once, with a short reason and a Not now button, for what that needs: ringtone access, Display over other apps and full-screen call alerts. The Me tab's Sounds & vibration card turns vibration and touch feedback on or off, tests the ringtone and notification sound, and opens the phone's sound settings. |
+| **Notifications** | Push alerts while the app is closed, per-chat mute and a global switch. A one-to-one call that goes unanswered leaves a "Missed voice call" or "Missed video call" alert (not for group calls). |
 | **Profiles** | Tap the name at the top of a one-to-one chat for their avatar, name, @username, the email they shared in that chat, and the call history (audio and video, how each ended, day and time). |
 | **Location** | Hold the send button for a map popup: send a one-time pin, or share live location for 15 min, 1 h or 8 h, even while the app is closed. Free OpenStreetMap map. |
-| **Themes** | Six themes saved to your profile, and a colour wheel in the Me tab that recolours the accent over any theme. Sharp squares by default; Silhouettes and Edges & angles in the Me tab let you reshape avatars, bubbles, buttons and more (circle, hexagon, pentagon or your own number of sides). |
+| **Themes** | Six themes saved to your profile, and a colour wheel in the Me tab that recolours the accent over any theme. |
+| **Shapes** | Sharp squares by default. In the Me tab, Silhouettes gives avatars, bubbles, buttons, fields, cards and badges each an outline (square, circle, hexagon, pentagon or custom), and Edges & angles sets a custom shape's sides (3 to 12), corner softness and tilt, with a Back to sharp squares button. Saved to your profile. Phone only. |
+| **Tabs** | Swipe left or right anywhere on Chat, Me or Add to go to the next or previous tab (no wrap-around); the tab bar still works. Phone only. |
 | **App icon** | The launcher icon follows your theme, or your colour wheel pick (6 theme icons and 12 colour icons). Long-press it for your three latest chats (Android). |
 | **Updates** | An Update button in the Me tab: it turns active when a new update arrives, downloads it inside the app, or opens the new APK. |
 | **Offline** | An offline banner, and messages you send are queued until you are back online. |
-| **Sign-in** | Username or email, password reset, optional display name. |
-| **Browser version** | The same accounts, chats and calls in a browser, drawn as a pirate's torn map in `*.web.tsx` files beside the phone screens (the phone code is untouched). Try it with `npm run web`. Notes: [`docs/PARCHMENT.md`](docs/PARCHMENT.md). |
+| **Sign-in** | Username or email, password reset, optional display name, and three intro slides the first time. |
+| **Account** | In the Me tab: a display name, a new @username (once every 24 hours) and the sign-in email. A username-only account can add a real email, so a forgotten password can be reset; a confirmation link is sent first. |
+| **Browser version** | The same accounts, chats and calls in a browser, drawn as a pirate's torn map in `*.web.tsx` files beside the phone screens (the phone code is untouched). On a window 900 points wide it becomes a desktop layout: a rail, the list of chats and the open chat. A call rings in an open tab, and the tab's title flashes. Try it with `npm run web`. Notes: [`docs/PARCHMENT.md`](docs/PARCHMENT.md). |
+| **Install from the browser** | The browser version installs as an app: on an iPhone or iPad from Safari (Share, Add to Home Screen), on Android from the Me tab's Install SYPH button. It opens full screen from its own icon and launch screen, and keeps its own files so it opens without a connection too. On a phone it also has text boxes that do not zoom in on focus, and a message box that stays above the iOS keyboard. How: [Install the browser version as an app](#install-the-browser-version-as-an-app). |
 
-The colour wheel, contact profile, tappable links and launcher icons are phone-only: the browser version does not have them yet.
+The colour wheel, shapes, swiping between tabs, contact profile, tappable links and launcher icons are phone-only: the browser version does not have them yet. Live location and push alerts while the app is closed are not available in a browser.
 
 ### Themes
 
@@ -80,7 +86,21 @@ You need a Firebase project with **Authentication** (email/password) and **Fires
 
 The browser version runs with `npm run web`, or `npx expo export --platform web` and serve the `dist` folder (`firebase.json` is set up for Firebase Hosting).
 
-**Install the browser version as an app.** Deploy it (`npx expo export --platform web`, then `firebase deploy --only hosting`) and open the https address on the phone. On an iPhone or iPad: Safari, Share, **Add to Home Screen** (no Apple developer account needed). On Android, Chrome or Edge the Me tab has an **Install SYPH** button. The export copies `public/` (manifest, icons, launch screens, service worker) into `dist`. Steps, limits and what was checked: [`docs/PARCHMENT.md`](docs/PARCHMENT.md), "On a phone, and installed".
+### Install the browser version as an app
+
+Deploy it (`npx expo export --platform web`, then `firebase deploy --only hosting`) and open the https address on the phone; a browser installs only a page served over https. No app store and no Apple developer account. The export copies `public/` (manifest, icons, launch screens, service worker) into `dist`.
+
+| Device | How |
+|---|---|
+| iPhone, iPad | Safari, Share, **Add to Home Screen** |
+| Android | Chrome or Edge, Me tab, **Install SYPH** |
+
+- **What you get:** its own icon, a launch screen for each iPhone and iPad size, no browser bars, and an app that opens without a connection (chats still need one to update).
+- **Sign in again once.** An installed iPhone copy has its own storage, apart from Safari's.
+- **Updates:** `firebase.json` has the host check the start page, the service worker and the manifest every time, so a new deploy reaches an installed copy as soon as it is online.
+- **Not built:** push to a closed installed copy. Messages and calls arrive while it is open, as in a tab.
+
+Steps, limits and what was checked: [`docs/PARCHMENT.md`](docs/PARCHMENT.md), "On a phone, and installed".
 
 ## Build the APK
 
@@ -113,6 +133,8 @@ flowchart LR
 - **Push:** the sender's phone asks Expo's free push service to notify the recipient, so no server is needed. An optional relay lives in [`server/`](server). A browser cannot make that request (Expo's push service refuses browsers), so the web version posts to the small push gateway in the same folder instead.
 - **Links:** found when a message is drawn, so nothing extra is stored and older messages work too.
 - **Phone and browser:** one codebase. A phone screen is `Foo.tsx`; the browser's is `Foo.web.tsx` beside it, so neither version changes the other.
+- **Installed browser version:** a small hand-written service worker ([`public/sw.js`](public/sw.js), started by `src/services/pwa.ts` in a production build only) keeps the app's own files on the device, so an installed copy opens at once and without a connection. It touches only GET requests for the site itself: Firebase, Giphy, Expo's push service and calls never pass through it, so no token or message is kept. On iOS, `src/services/viewportFit.ts` keeps the message box above the keyboard.
+- **Shapes:** nearly every avatar, bubble, button, field, card and badge of the phone app is drawn through `Shaped` (`src/components/shapes`), which reads the choices saved from the Me tab; the browser uses plain stand-ins (`Shaped.web.tsx`). A new phone screen uses `Shaped`, not a fixed `borderRadius`.
 - **No file storage:** chats carry text and GIF links only, so there is no Firebase Storage and no billing plan.
 
 ### Tech stack
@@ -120,13 +142,14 @@ flowchart LR
 | Layer | Choice |
 |---|---|
 | App | Expo SDK 57, React Native 0.86, React 19.2, expo-router, TypeScript |
-| Browser | react-native-web, the same codebase with `.web.tsx` files |
+| Browser | react-native-web, the same codebase with `.web.tsx` files; installable as an app (web manifest, a small service worker, Firebase Hosting) |
 | Backend | Firebase Auth and Firestore (JS SDK 11) |
 | Calls | react-native-webrtc 124, free STUN |
 | Native | One Kotlin module: background call service, call screen, ringtone, icon menu |
 | Push | expo-notifications with FCM V1 |
 | GIFs | Giphy |
 | Maps | Leaflet on OpenStreetMap, in a web view, no key |
+| Shapes | react-native-svg draws the polygon outlines behind avatars, bubbles and buttons (phone only) |
 | Builds | EAS Build and EAS Update |
 | CI | GitHub Actions: typecheck, unit tests, Android bundle, relay tests |
 
@@ -146,10 +169,10 @@ CI runs the typecheck, the unit tests and the relay tests, plus an Android bundl
 
 ```text
 src/
-  app/          screens and routes (expo-router): auth, tabs, chat, call, group-call, contact, shortcut
-  components/   chat, call and profile UI (desktop and parchment: browser only)
-  hooks/        state: auth, themes, conversations, messages, calls, typing
-  services/     Firebase, WebRTC and push code
+  app/          screens and routes (expo-router): auth, onboarding, tabs, chat, call, group-call, contact, shortcut
+  components/   chat, call, profile and shape UI (desktop and parchment: browser only)
+  hooks/        state: auth, themes, shapes, conversations, messages, calls, typing
+  services/     Firebase, WebRTC and push code, and the browser's install and keyboard-fit code
   theme/        the browser's palette and fonts
   utils/        pure logic with unit tests
   *.web.tsx     the browser version of a screen, beside its phone file
@@ -158,9 +181,10 @@ assets/         images, the 12 colour launcher icons, browser art and fonts
 public/         browser only: manifest, icons, iPhone launch screens, service worker
 tests/          unit tests and Firestore rules tests
 server/         optional push relay, and the push gateway for the browser (Node)
-scripts/        build helpers (EAS environment check, icon and art makers)
+scripts/        build helpers (EAS environment check, icon, art and launch-screen makers)
 docs/           banner, screenshots and PARCHMENT.md (the browser version)
 firestore.rules security rules
+firebase.json   Firebase Hosting for the browser version (cache rules for the installed app)
 eas.json        build profiles
 ```
 
@@ -173,20 +197,22 @@ eas.json        build profiles
 | Done | Chat, groups, receipts (hollow bubble, avatar queue), GIFs, themes and colour wheel, push, typing, calls and group calls, launcher icons, splash |
 | Done | Share location (hold send): one-time pin and live sharing, also in the background |
 | Done | Calls in the background and a full-screen call screen, add people to a call, contact profile with call history, tappable links, swipe to reply, animated emoji |
+| Done | Silhouettes, and Edges & angles: reshape avatars, bubbles, buttons, fields, cards and badges (phone only) |
 | Done | Browser version (pirate map) with chats, calls and a push gateway |
-| Done | Browser version installable as an app (Add to Home Screen on iPhone and iPad), opens offline, phone-sized fixes |
-| Planned | Bring the phone's newer extras (profile, colour wheel, tappable links) to the browser version |
-| Not built | Google and phone sign-in, search across full message history |
+| Done | Browser version installable as an app (Add to Home Screen on iPhone and iPad, an Install button on Android), opens offline, phone-sized fixes (no zoom on focus, keyboard fit) |
+| Planned | Bring the phone's newer extras (profile, colour wheel, tappable links, shapes) to the browser version |
+| Not built | Google and phone sign-in, search across full message history, push to a closed installed browser copy |
 
 ## Known limits
 
 - **No TURN server** (it costs money), so a few network pairs cannot connect a call, mostly mobile data on both sides.
+- **Group calls are a mesh:** up to 4 people on video and 6 on voice, and there is no screen sharing.
 - **Push is sent from the sender's phone**, which must be online at that moment. From the browser it needs the push gateway running ([`server/README.md`](server/README.md)).
 - **Android first.** iOS builds and push need a paid Apple developer account. An iPhone can still use the browser version from its Home Screen, but a closed installed copy gets no push.
-- **The browser version trails the phone:** no colour wheel, contact profile, tappable links or launcher icons yet.
+- **The browser version trails the phone:** no colour wheel, shapes, tab swiping, contact profile, tappable links or launcher icons yet, and no live location or push alerts while closed. A call rings only in a tab that is open.
 - **Live location in the background** uses the GPS and a visible notification, so it uses more battery. Some phone brands may still stop it unless SYPH's battery use is set to Unrestricted.
 - **Links open as written.** SYPH does not scan where a link leads.
-- **Phone testing is still catching up.** The newest Android-only work (launcher icons, the full-screen call screen, background calls, the colour wheel) is covered by unit tests and bundle checks; what has run on a real phone is tracked in [`MEMORY.md`](MEMORY.md).
+- **Phone testing is still catching up.** The newest Android-only work (launcher icons, the full-screen call screen, background calls, the colour wheel, shapes, swiping between tabs) is covered by unit tests and bundle checks; what has run on a real phone is tracked in [`MEMORY.md`](MEMORY.md). The installable browser version is checked the same way: by unit tests and in headless Chromium, not yet on a real iPhone, iPad or Android phone.
 
 ## More docs
 
