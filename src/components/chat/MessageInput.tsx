@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeColors } from '../../hooks/themeContext';
 import { Shaped, ShapedPressable } from '../shapes/Shaped';
 import { ReplyPreview } from '../../types';
+import { MotionInput } from '../../components/MotionInput';
 
 interface Props {
   colors: ThemeColors;
@@ -70,8 +71,8 @@ export function MessageInput({
             <Text style={[styles.gifText, { color: colors.accent }]}>GIF</Text>
           </Shaped>
         </Pressable>
-        <Shaped group="fields" style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
-          <TextInput
+        <Shaped group="fields" focus style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+          <MotionInput
             style={[styles.inputText, { color: colors.text }]}
             placeholder="Message"
             placeholderTextColor={colors.subText}

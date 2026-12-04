@@ -8,13 +8,14 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '../../hooks/themeContext';
 import { useToast } from '../../hooks/toastNotifications';
 import { refreshAccountEmail, requestEmailChange, sendVerificationEmail } from '../../services/accountService';
 import { auth } from '../../firebaseConfig';
 import { friendlyAuthError, isLegacyEmail, validateEmail } from '../../utils/auth';
 import { Shaped, ShapedPressable } from '../shapes/Shaped';
+import { MotionInput } from '../../components/MotionInput';
 
 export function AccountEmailSection() {
   const { themeColors } = useTheme();
@@ -114,8 +115,8 @@ export function AccountEmailSection() {
         </View>
       )}
 
-      <Shaped group="fields" style={boxStyle}>
-        <TextInput
+      <Shaped group="fields" focus style={boxStyle}>
+        <MotionInput
           style={textStyle}
           placeholder={hasRealEmail ? 'New email' : 'Email to add'}
           placeholderTextColor={themeColors.subText}
@@ -127,8 +128,8 @@ export function AccountEmailSection() {
           editable={!busy}
         />
       </Shaped>
-      <Shaped group="fields" style={boxStyle}>
-        <TextInput
+      <Shaped group="fields" focus style={boxStyle}>
+        <MotionInput
           style={textStyle}
           placeholder="Current password"
           placeholderTextColor={themeColors.subText}

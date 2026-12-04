@@ -6,6 +6,7 @@ import { ThemeColors } from '../../hooks/themeContext';
 import { Message } from '../../types';
 import { isLegacyMediaType } from '../../utils/messageType';
 import { Shaped } from '../shapes/Shaped';
+import { useModalAnimation } from '../../hooks/useMotion';
 
 export type MessageAction = 'reply' | 'copy' | 'forward' | 'deleteForMe' | 'deleteForEveryone';
 
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function MessageActionSheet({ message, isMine, colors, onSelect, onClose }: Props) {
+  const modalAnimation = useModalAnimation('fade'); // how this pop-up opens: its usual way, or the animation style chosen in the Me tab
   const insets = useSafeAreaInsets();
   if (!message) return null;
 
@@ -38,7 +40,7 @@ export function MessageActionSheet({ message, isMine, colors, onSelect, onClose 
   ];
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible transparent animationType={modalAnimation} onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Shaped
           group="cards"

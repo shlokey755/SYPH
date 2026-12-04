@@ -1,6 +1,6 @@
 /**
  * me.tsx
- * Me Tab - Profile editor: name, username change (1x per day), sign-in email, notifications, theme, accent colour wheel, silhouettes and edges.
+ * Me Tab - Profile editor: name, username change (1x per day), sign-in email, notifications, theme, accent colour wheel, silhouettes and edges, animations.
  * The avatar is always the user's initial: there is no photo upload because the app has no file storage.
  */
 
@@ -14,7 +14,6 @@ import {
   StyleSheet,
   Switch,
   Text,
-  TextInput,
   View
 } from 'react-native';
 import { themeList, useTheme } from '../../hooks/themeContext';
@@ -24,6 +23,7 @@ import { useUserProfile } from '../../hooks/useUserProfile';
 import { useUserSettings } from '../../hooks/useUserSettings';
 import { AccentSection } from '../../components/profile/AccentSection';
 import { EdgesSection } from '../../components/profile/EdgesSection';
+import { MotionSection } from '../../components/profile/MotionSection';
 import { SilhouettesSection } from '../../components/profile/SilhouettesSection';
 import { Shaped, ShapedPressable } from '../../components/shapes/Shaped';
 import { AccountEmailSection } from '../../components/profile/AccountEmailSection';
@@ -31,6 +31,7 @@ import { SoundsSection } from '../../components/profile/SoundsSection';
 import { UpdateSection } from '../../components/profile/UpdateSection';
 import { NameSection } from '../../components/profile/NameSection';
 import { isPushSupported, registerForPush } from '../../services/pushService';
+import { MotionInput } from '../../components/MotionInput';
 
 export default function MeTab() {
   const { currentUser, logout, refreshCurrentUser } = useAuth();
@@ -149,8 +150,8 @@ export default function MeTab() {
           </Text>
         </Shaped>
 
-        <Shaped group="fields" style={[styles.input, { backgroundColor: themeColors.inputBg, borderColor: themeColors.border }]}>
-          <TextInput
+        <Shaped group="fields" focus style={[styles.input, { backgroundColor: themeColors.inputBg, borderColor: themeColors.border }]}>
+          <MotionInput
             style={[styles.inputText, { color: themeColors.text }]}
             placeholder="New username"
             placeholderTextColor={themeColors.subText}
@@ -260,6 +261,9 @@ export default function MeTab() {
       {/* Silhouettes and Edges & angles: the outline of avatars, bubbles, buttons, fields, cards and badges */}
       <SilhouettesSection />
       <EdgesSection />
+
+      {/* Animations (v4.0): how SYPH moves, or Off to remove every animation */}
+      <MotionSection />
 
       {/* Logout Section */}
       <View style={styles.section}>

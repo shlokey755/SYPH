@@ -7,15 +7,19 @@
  * loaded. The email is whatever they have shared in that chat (utils/contactEmail.ts); the log is the call documents between
  * the two of you (services/callLogService.ts).
  *
+ * The avatar, the email and each call of the log move in when the screen opens, as the animation style chosen in the Me tab says
+ * (components/Entrance.tsx).
+ *
  * Phone only: the browser version has its own screens (docs/PARCHMENT.md) and does not link here.
  */
 
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { InitialAvatar } from '../../components/chat/InitialAvatar';
+import { Entrance } from '../../components/Entrance';
 import { Shaped } from '../../components/shapes/Shaped';
 import { useAuth } from '../../hooks/useAuth';
 import { useCallLog } from '../../hooks/useCallLog';
@@ -45,11 +49,14 @@ export default function ContactScreen() {
   const { entries, loading, failed } = useCallLog(currentUser?.uid, uid);
   // One "now" per refresh of the list, so every row says "Today" or "Yesterday" by the same clock.
   const now = useMemo(() => Date.now(), [entries]);
+  // One name per opening of this screen, so the calls move in each time it opens but not again as the list is scrolled.
+  const visit = useRef(String(Date.now())).current;
 
-  const renderEntry = ({ item }: { item: CallLogEntry }) => {
+  const renderEntry = ({ item, index }: { item: CallLogEntry; index: number }) => {
     const missed = isMissedIncoming(item);
     const tint = missed ? themeColors.danger : themeColors.text;
     return (
+      <Entrance index={index + 2} seenKey={`${visit}:call:${item.id}`}>
       <View style={[styles.row, { borderBottomColor: themeColors.border }]}>
         <Shaped group="badges" style={[styles.rowIcon, { borderColor: missed ? themeColors.danger : themeColors.border }]}>
           <Ionicons name={item.kind === 'video' ? 'videocam' : 'call'} size={20} color={tint} />
@@ -64,6 +71,7 @@ export default function ContactScreen() {
         </View>
         <Text style={[styles.rowTime, { color: themeColors.subText }]}>{dayAndTime(item.atMs, now)}</Text>
       </View>
+      </Entrance>
     );
   };
 
@@ -84,6 +92,7 @@ export default function ContactScreen() {
         <Text style={[styles.topTitle, { color: themeColors.text }]}>Profile</Text>
       </View>
 
+      <Entrance index={0}>
       <View style={styles.identity}>
         <InitialAvatar name={name} size={96} colors={themeColors} />
         <Text style={[styles.name, { color: themeColors.text }]} numberOfLines={1}>
@@ -95,7 +104,9 @@ export default function ContactScreen() {
           </Text>
         ) : null}
       </View>
+      </Entrance>
 
+      <Entrance index={1}>
       <Shaped group="cards" style={[styles.field, { borderColor: themeColors.border, backgroundColor: themeColors.cardBackground }]}>
         <Text style={[styles.fieldLabel, { color: themeColors.subText }]}>Email</Text>
         <Text
@@ -106,6 +117,7 @@ export default function ContactScreen() {
           {emailLine(email)}
         </Text>
       </Shaped>
+      </Entrance>
 
       <Text style={[styles.sectionTitle, { color: themeColors.subText }]}>Call history</Text>
       <FlatList

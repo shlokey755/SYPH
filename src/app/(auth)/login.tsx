@@ -7,13 +7,13 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
 } from 'react-native';
 import { Shaped, ShapedPressable } from '../../components/shapes/Shaped';
 import { useTheme } from '../../hooks/themeContext';
 import { useAuth } from '../../hooks/useAuth';
 import { looksLikeEmail } from '../../utils/auth';
+import { MotionInput } from '../../components/MotionInput';
 
 export default function LoginScreen() {
   const [username, setUsername] = useState('');
@@ -76,12 +76,13 @@ export default function LoginScreen() {
 
       <Shaped
         group="fields"
+        focus
         style={[
           styles.input,
           { backgroundColor: themeColors.inputBg, borderColor: themeColors.border },
         ]}
       >
-        <TextInput
+        <MotionInput
           style={[styles.inputText, { color: themeColors.text }]}
           placeholder="Username or email"
           placeholderTextColor={themeColors.subText}
@@ -96,12 +97,13 @@ export default function LoginScreen() {
 
       <Shaped
         group="fields"
+        focus
         style={[
           styles.input,
           { backgroundColor: themeColors.inputBg, borderColor: themeColors.border },
         ]}
       >
-        <TextInput
+        <MotionInput
           style={[styles.inputText, { color: themeColors.text }]}
           placeholder="Enter Password"
           placeholderTextColor={themeColors.subText}

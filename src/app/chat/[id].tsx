@@ -20,7 +20,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
   ViewToken,
 } from 'react-native';
@@ -76,6 +75,8 @@ import { dayHeaders, dayLabelsEach, floatingDayLabel } from '../../utils/dateLab
 import { searchMessages } from '../../utils/messages';
 import { latestSentId, MessageReceipts, Reader, receiptsFor } from '../../utils/receipts';
 import { typingLabel } from '../../utils/typing';
+import { Entrance, markEntered } from '../../components/Entrance';
+import { MotionInput } from '../../components/MotionInput';
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong');
 
@@ -133,6 +134,12 @@ export default function ChatScreen() {
   const myUid = currentUser?.uid;
   const conversation = conversationId ? getConversation(conversationId) : undefined;
   const { messages, isLoading, loadMore } = useMessages(conversationId, myUid);
+  // Only a message that arrives while the chat is open moves in (animation styles, Me tab): the newest one it opens with is shown as it is.
+  const openedWith = useRef<string | null>(null);
+  if (messages.length > 0 && openedWith.current !== conversationId) {
+    openedWith.current = conversationId ?? null;
+    markEntered([`msg:${messages[0].id}`]);
+  }
 
   const listRef = useRef<FlatList<Message>>(null);
   const [focused, setFocused] = useState(true);
@@ -623,8 +630,11 @@ export default function ChatScreen() {
     ({ item, index }: { item: Message; index: number }) => {
       const mine = item.senderId === myUid;
       const day = dayLabels[index];
+      // Older messages, shown as the list is scrolled or loads more, are never animated: only the newest one moves in.
+      const entranceKey = `msg:${item.id}`;
+      if (index !== 0) markEntered([entranceKey]);
       return (
-        <View>
+        <Entrance seenKey={entranceKey}>
           {day ? <DateSeparator label={day} colors={themeColors} /> : null}
           <MessageBubble
             message={item}
@@ -641,7 +651,7 @@ export default function ChatScreen() {
             onOpenReaders={openReaders}
             onRetry={handleFailedPress}
           />
-        </View>
+        </Entrance>
       );
     },
     [myUid, conversation, themeColors, scrollToMessage, handleSwipeReply, dayLabels, receiptsOf, memberNames, latestSentMessageId, openReaders, handleFailedPress]
@@ -750,9 +760,10 @@ export default function ChatScreen() {
         <View style={[styles.searchBar, { borderBottomColor: themeColors.border }]}>
           <Shaped
             group="fields"
+            focus
             style={[styles.searchInput, { backgroundColor: themeColors.inputBg, borderColor: themeColors.border }]}
           >
-            <TextInput
+            <MotionInput
               autoFocus
               style={[styles.searchText, { color: themeColors.text }]}
               placeholder="Search messages"

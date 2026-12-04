@@ -23,6 +23,7 @@ import {
 import { YouTubeLink } from '../../utils/linkPreview';
 import { ShapedPressable } from '../shapes/Shaped';
 import { loadWebView } from './loadWebView';
+import { useModalAnimation } from '../../hooks/useMotion';
 
 interface Props {
   link: YouTubeLink;
@@ -35,6 +36,7 @@ interface Props {
 const READY_TIMEOUT_MS = 15_000;
 
 export function VideoPlayerModal({ link, title, colors, onClose }: Props) {
+  const modalAnimation = useModalAnimation('fade'); // how this pop-up opens: its usual way, or the animation style chosen in the Me tab
   const WebView = useMemo(loadWebView, []);
   const html = useMemo(() => buildPlayerHtml(link.id), [link.id]);
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -56,7 +58,7 @@ export function VideoPlayerModal({ link, title, colors, onClose }: Props) {
   };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible transparent animationType={modalAnimation} onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close player">
         {/* The dialog swallows taps, so only the dark area around it closes the player. */}
         <ShapedPressable

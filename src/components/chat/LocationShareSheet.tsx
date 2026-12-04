@@ -16,6 +16,7 @@ import { SHARE_DURATIONS, formatDuration } from '../../utils/location';
 import { MAP_BASE_URL, buildMapHtml } from '../../utils/mapHtml';
 import { Shaped, ShapedPressable } from '../shapes/Shaped';
 import { loadWebView } from './loadWebView';
+import { useModalAnimation } from '../../hooks/useMotion';
 
 interface Props {
   visible: boolean;
@@ -55,6 +56,7 @@ function Sheet({
   onEnableBackground,
   onClose,
 }: Props) {
+  const modalAnimation = useModalAnimation('slide'); // how this pop-up opens: its usual way, or the animation style chosen in the Me tab
   const insets = useSafeAreaInsets();
   const WebView = useMemo(loadWebView, []);
   const [preview, setPreview] = useState<Preview>({ state: 'loading' });
@@ -83,7 +85,7 @@ function Sheet({
     request.url.startsWith(MAP_BASE_URL) || request.url === 'about:blank' || request.url.startsWith('data:');
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={locked ? undefined : onClose} statusBarTranslucent>
+    <Modal visible transparent animationType={modalAnimation} onRequestClose={locked ? undefined : onClose} statusBarTranslucent>
       <Pressable style={styles.backdrop} onPress={locked ? undefined : onClose}>
         <Pressable
           style={[
