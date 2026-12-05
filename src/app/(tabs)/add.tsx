@@ -28,8 +28,6 @@ import {
 
   Text,
 
-  TextInput,
-
   TouchableOpacity,
 
   View,
@@ -43,10 +41,14 @@ import { useAuth } from '../../hooks/useAuth';
 import { useConversations } from '../../hooks/useConversations';
 
 import { SearchResult, useUserSearch } from '../../hooks/useUserSearch';
+import { useModalAnimation } from '../../hooks/useMotion';
+import { Entrance } from '../../components/Entrance';
+import { MotionInput } from '../../components/MotionInput';
 
 
 
 export default function AddTab() {
+  const modalAnimation = useModalAnimation('slide'); // how this pop-up opens: its usual way, or the animation style chosen in the Me tab
 
   const { currentUser } = useAuth();
 
@@ -256,7 +258,7 @@ export default function AddTab() {
 
 
 
-  const renderUserCard = ({ item }: { item: SearchResult }) => {
+  const renderUserCard = ({ item, index }: { item: SearchResult; index: number }) => {
 
     const initial = item.username?.[0]?.toUpperCase() || '?';
 
@@ -268,7 +270,8 @@ export default function AddTab() {
 
     return (
 
-      <Shaped
+      <Entrance index={index} seenKey={`user:${searchTerm}:${item.uid}`}>
+<Shaped
         group="cards"
         style={[
           styles.userCard,
@@ -376,6 +379,7 @@ export default function AddTab() {
           </ShapedPressable>
         )}
       </Shaped>
+</Entrance>
     );
   };
 
@@ -409,6 +413,7 @@ export default function AddTab() {
 
       <Shaped
         group="fields"
+        focus
         style={[
           styles.searchContainer,
 
@@ -426,7 +431,7 @@ export default function AddTab() {
 
         <Ionicons name="search" size={20} color={themeColors.subText} style={styles.searchIcon} />
 
-        <TextInput
+        <MotionInput
 
           style={[styles.searchInput, { color: themeColors.text }]}
 
@@ -573,7 +578,7 @@ export default function AddTab() {
 
         visible={showGroupNameModal}
 
-        animationType="slide"
+        animationType={modalAnimation}
 
         transparent={true}
 
@@ -599,6 +604,7 @@ export default function AddTab() {
 
             <Shaped
               group="fields"
+              focus
               style={[
                 styles.modalInput,
                 {
@@ -607,7 +613,7 @@ export default function AddTab() {
                 },
               ]}
             >
-              <TextInput
+              <MotionInput
                 style={[styles.modalInputText, { color: themeColors.text }]}
                 placeholder="Enter group name or leave blank"
                 placeholderTextColor={themeColors.subText}

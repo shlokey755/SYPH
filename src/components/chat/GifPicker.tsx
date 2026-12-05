@@ -12,12 +12,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeColors } from '../../hooks/themeContext';
 import { hasGiphyKey, loadGifs, peekGifs } from '../../services/gifService';
 import { Gif } from '../../utils/gifs';
 import { Shaped } from '../shapes/Shaped';
+import { useModalAnimation } from '../../hooks/useMotion';
+import { MotionInput } from '../../components/MotionInput';
 
 interface Props {
   visible: boolean;
@@ -27,6 +29,7 @@ interface Props {
 }
 
 export function GifPicker({ visible, colors, onPick, onClose }: Props) {
+  const modalAnimation = useModalAnimation('slide'); // how this pop-up opens: its usual way, or the animation style chosen in the Me tab
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [gifs, setGifs] = useState<Gif[]>(() => peekGifs('')?.gifs ?? []);
@@ -74,14 +77,14 @@ export function GifPicker({ visible, colors, onPick, onClose }: Props) {
   }, [visible, query]);
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType={modalAnimation} onRequestClose={onClose}>
       <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Close">
             <Ionicons name="close" size={26} color={colors.text} />
           </Pressable>
-          <Shaped group="fields" style={[styles.inputBox, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
-            <TextInput
+          <Shaped group="fields" focus style={[styles.inputBox, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+            <MotionInput
               style={[styles.input, { color: colors.text }]}
               placeholder="Search GIFs"
               placeholderTextColor={colors.subText}

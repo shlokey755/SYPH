@@ -13,7 +13,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,6 +23,8 @@ import { useUserSearch } from '../../hooks/useUserSearch';
 import * as chat from '../../services/chatService';
 import { Conversation } from '../../types';
 import { Shaped, ShapedPressable } from '../shapes/Shaped';
+import { useModalAnimation } from '../../hooks/useMotion';
+import { MotionInput } from '../../components/MotionInput';
 
 interface Props {
   visible: boolean;
@@ -38,6 +39,7 @@ interface Props {
 const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong');
 
 export function GroupInfoModal({ visible, conversation, myUid, colors, onClose, onLeft }: Props) {
+  const modalAnimation = useModalAnimation('slide'); // how this pop-up opens: its usual way, or the animation style chosen in the Me tab
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { currentUser } = useAuth();
@@ -122,7 +124,7 @@ export function GroupInfoModal({ visible, conversation, myUid, colors, onClose, 
     ]);
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType={modalAnimation} onRequestClose={onClose}>
       <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Close">
@@ -145,8 +147,8 @@ export function GroupInfoModal({ visible, conversation, myUid, colors, onClose, 
                 <View style={styles.section}>
                   <Text style={[styles.sectionTitle, { color: colors.subText }]}>Group name</Text>
                   <View style={styles.row}>
-                    <Shaped group="fields" style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
-                      <TextInput
+                    <Shaped group="fields" focus style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+                      <MotionInput
                         style={[styles.inputText, { color: colors.text }]}
                         placeholder={conversation.groupName ?? 'New name'}
                         placeholderTextColor={colors.subText}
@@ -170,8 +172,8 @@ export function GroupInfoModal({ visible, conversation, myUid, colors, onClose, 
               {isCreator && (
                 <View style={styles.section}>
                   <Text style={[styles.sectionTitle, { color: colors.subText }]}>Add members</Text>
-                  <Shaped group="fields" style={[styles.input, styles.inputFull, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
-                    <TextInput
+                  <Shaped group="fields" focus style={[styles.input, styles.inputFull, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+                    <MotionInput
                       style={[styles.inputText, { color: colors.text }]}
                       placeholder="Search username"
                       placeholderTextColor={colors.subText}

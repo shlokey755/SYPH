@@ -75,24 +75,25 @@ describe('tab fade timing', () => {
 });
 
 describe('wiring', () => {
-  it('the tab layout takes the fade from useTabFade, ahead of its own options', () => {
+  it('the tab layout takes its transition from useTabMotion, ahead of its own options', () => {
     const layout = readFileSync('src/app/(tabs)/_layout.tsx', 'utf8');
-    assert.match(layout, /import \{ useTabFade \} from '\.\.\/\.\.\/hooks\/useTabFade'/);
-    assert.match(layout, /const fade = useTabFade\(\)/);
-    assert.match(layout, /screenOptions=\{\{\s*\.\.\.fade,/);
+    assert.match(layout, /import \{ useTabMotion \} from '\.\.\/\.\.\/hooks\/useTabMotion'/);
+    assert.match(layout, /const motion = useTabMotion\(\)/);
+    assert.match(layout, /screenOptions=\{\{\s*\.\.\.motion,/);
   });
 
-  it('eases in and out over TAB_FADE_MS, fades the whole scene, and honours the reduce-motion setting', () => {
-    const hook = readFileSync('src/hooks/useTabFade.ts', 'utf8');
+  it('eases in and out over TAB_FADE_MS, fades the whole scene, and is instant for Off (which the phone setting forces)', () => {
+    const hook = readFileSync('src/hooks/useTabMotion.ts', 'utf8');
     assert.match(hook, /duration: TAB_FADE_MS/);
     assert.match(hook, /Easing\.inOut\(Easing\.ease\)/);
-    assert.match(hook, /sceneStyleInterpolator: fadeScene/);
-    assert.match(hook, /isReduceMotionEnabled/);
-    assert.match(hook, /reduceMotionChanged/);
+    assert.match(hook, /sceneStyleInterpolator: sceneOf\(spec\)/);
+    assert.match(hook, /tabFadeStops\(\)/);
     assert.match(hook, /animation: 'none'/);
+    // The phone's "remove animations" setting reaches the tabs as the Off style (services/motionStore.ts), not by a check of its own.
+    assert.match(hook, /useMotionStyle\(\)/);
   });
 
   it('the browser layout is not touched: it has no fade and no tab hook', () => {
-    assert.doesNotMatch(readFileSync('src/app/(tabs)/_layout.web.tsx', 'utf8'), /useTabFade|tabFade/);
+    assert.doesNotMatch(readFileSync('src/app/(tabs)/_layout.web.tsx', 'utf8'), /useTabFade|useTabMotion|tabFade/);
   });
 });

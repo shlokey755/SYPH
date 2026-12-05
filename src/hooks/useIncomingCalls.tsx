@@ -46,6 +46,7 @@ import { useAuth } from './useAuth';
 import { useConversations } from './useConversations';
 import { useTheme } from './themeContext';
 import { useToast } from './toastNotifications';
+import { useModalAnimation } from './useMotion';
 
 interface IncomingCallsContextType {
   /** The call screen reports here so a second caller is turned away while one call is in progress. */
@@ -380,6 +381,7 @@ function IncomingCallOverlay({
   onAccept: () => void;
   onDecline: () => void;
 }) {
+  const modalAnimation = useModalAnimation('fade'); // how this pop-up opens: its usual way, or the animation style chosen in the Me tab
   const { themeColors } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -388,7 +390,7 @@ function IncomingCallOverlay({
   const initial = (ring.name || '?').charAt(0).toUpperCase();
 
   return (
-    <Modal visible animationType="fade" statusBarTranslucent onRequestClose={onDecline}>
+    <Modal visible animationType={modalAnimation} statusBarTranslucent onRequestClose={onDecline}>
       <View
         style={[
           styles.container,

@@ -13,7 +13,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,6 +30,8 @@ import {
   getConversationTitle,
   getOtherParticipant,
 } from '../../utils/conversation';
+import { Entrance } from '../../components/Entrance';
+import { MotionInput } from '../../components/MotionInput';
 
 export default function ChatTab() {
   const router = useRouter();
@@ -81,7 +82,7 @@ export default function ChatTab() {
     );
   };
 
-  const renderItem = ({ item }: { item: Conversation }) => {
+  const renderItem = ({ item, index }: { item: Conversation; index: number }) => {
     const title = getConversationTitle(item, myUid, nameOf);
     const other = getOtherParticipant(item, myUid);
     const unread = myUid ? (item.unread?.[myUid] ?? 0) : 0;
@@ -90,6 +91,7 @@ export default function ChatTab() {
     const prefix = mine ? 'You: ' : item.isGroup && item.lastMessageSenderName ? `${item.lastMessageSenderName}: ` : '';
 
     return (
+      <Entrance index={index} seenKey={`chat:${item.id}`}>
       <Pressable
         onPress={() => openChat(item.id)}
         onLongPress={() => confirmDelete(item)}
@@ -139,6 +141,7 @@ export default function ChatTab() {
           </View>
         </View>
       </Pressable>
+      </Entrance>
     );
   };
 
@@ -154,9 +157,10 @@ export default function ChatTab() {
         <Ionicons name="search" size={18} color={themeColors.subText} style={styles.searchIcon} />
         <Shaped
           group="fields"
+          focus
           style={[styles.search, { backgroundColor: themeColors.inputBg, borderColor: themeColors.border }]}
         >
-          <TextInput
+          <MotionInput
             style={[styles.searchText, { color: themeColors.text }]}
             placeholder="Search chats"
             placeholderTextColor={themeColors.subText}

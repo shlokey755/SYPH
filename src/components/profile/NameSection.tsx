@@ -5,13 +5,14 @@
  */
 
 import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { setCachedProfile } from '../../hooks/useProfiles';
 import { useTheme } from '../../hooks/themeContext';
 import { useToast } from '../../hooks/toastNotifications';
 import { updateProfileFields } from '../../services/userService';
 import { DISPLAY_NAME_MAX } from '../../utils/auth';
 import { Shaped, ShapedPressable } from '../shapes/Shaped';
+import { MotionInput } from '../../components/MotionInput';
 
 interface Props {
   uid: string;
@@ -49,8 +50,8 @@ export function NameSection({ uid, username, savedName, onSaved }: Props) {
   return (
     <View style={styles.section}>
       <Text style={[styles.title, { color: themeColors.subText }]}>Name</Text>
-      <Shaped group="fields" style={[styles.input, { backgroundColor: themeColors.inputBg, borderColor: themeColors.border }]}>
-        <TextInput
+      <Shaped group="fields" focus style={[styles.input, { backgroundColor: themeColors.inputBg, borderColor: themeColors.border }]}>
+        <MotionInput
           style={[styles.inputText, { color: themeColors.text }]}
           placeholder={username}
           placeholderTextColor={themeColors.subText}

@@ -15,6 +15,7 @@ import { answerDialog, currentDialog, DialogButton, leaveButton, subscribeDialog
 import { MapButton, MapButtonVariant } from './Button';
 import { Paper } from './Paper';
 import { Text } from './Text';
+import { useModalAnimation } from '../../hooks/useMotion';
 
 /** Plank for a choice, wax for the main one when there are several, dark wax for a warning, a dashed trail for "cancel". */
 function variantFor(button: DialogButton, all: DialogButton[]): MapButtonVariant {
@@ -25,6 +26,7 @@ function variantFor(button: DialogButton, all: DialogButton[]): MapButtonVariant
 }
 
 export function DialogHost() {
+  const modalAnimation = useModalAnimation('fade'); // how this pop-up opens: its usual way, or the animation style chosen in the Me tab
   const { themeColors: c } = useTheme();
   const dialog = useSyncExternalStore(subscribeDialogs, currentDialog, currentDialog);
   if (!dialog) return null;
@@ -36,7 +38,7 @@ export function DialogHost() {
   const stacked = dialog.buttons.length > 2;
 
   return (
-    <Modal transparent visible animationType="fade" onRequestClose={leave}>
+    <Modal transparent visible animationType={modalAnimation} onRequestClose={leave}>
       <View style={[styles.backdrop, { backgroundColor: withAlpha(c.burn, 0.62) }]}>
         {leaving ? <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={leave} /> : null}
         <Paper torn="both" pin="seal" angle={-0.5} style={styles.card} contentStyle={styles.body}>

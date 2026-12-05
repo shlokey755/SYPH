@@ -7,6 +7,7 @@ import { useProfiles } from '../../hooks/useProfiles';
 import { Conversation } from '../../types';
 import { getConversationTitle, getOtherParticipant } from '../../utils/conversation';
 import { Shaped } from '../shapes/Shaped';
+import { useModalAnimation } from '../../hooks/useMotion';
 
 interface Props {
   visible: boolean;
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function ForwardPicker({ visible, conversations, myUid, colors, onPick, onClose }: Props) {
+  const modalAnimation = useModalAnimation('slide'); // how this pop-up opens: its usual way, or the animation style chosen in the Me tab
   const insets = useSafeAreaInsets();
   const otherUids = useMemo(
     () => conversations.map((c) => getOtherParticipant(c, myUid)?.uid).filter((uid): uid is string => !!uid),
@@ -26,7 +28,7 @@ export function ForwardPicker({ visible, conversations, myUid, colors, onPick, o
   const { nameOf } = useProfiles(otherUids);
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType={modalAnimation} onRequestClose={onClose}>
       <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <Pressable onPress={onClose} hitSlop={10}>

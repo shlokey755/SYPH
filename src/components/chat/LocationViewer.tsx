@@ -16,6 +16,7 @@ import { describeShare, isValidCoords, mapsUrl, pinPosition } from '../../utils/
 import { MAP_BASE_URL, buildMapHtml, setPositionScript } from '../../utils/mapHtml';
 import { ShapedPressable } from '../shapes/Shaped';
 import { loadWebView } from './loadWebView';
+import { useModalAnimation } from '../../hooks/useMotion';
 
 interface Props {
   conversationId: string;
@@ -37,6 +38,7 @@ export function LocationViewer(props: Props) {
 }
 
 function Viewer({ conversationId, message, sharerName, isMine, colors, onStop, onClose }: Props & { message: Message }) {
+  const modalAnimation = useModalAnimation('slide'); // how this pop-up opens: its usual way, or the animation style chosen in the Me tab
   const insets = useSafeAreaInsets();
   const webRef = useRef<{ injectJavaScript: (script: string) => void } | null>(null);
   const WebView = useMemo(loadWebView, []);
@@ -113,7 +115,7 @@ function Viewer({ conversationId, message, sharerName, isMine, colors, onStop, o
   };
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible animationType={modalAnimation} onRequestClose={onClose} statusBarTranslucent>
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={[styles.header, { paddingTop: insets.top + 8, borderBottomColor: colors.border }]}>
           <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close map">

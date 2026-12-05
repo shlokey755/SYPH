@@ -15,6 +15,7 @@ import { AuthProvider, useAuth } from '../hooks/useAuth';
 import { ConversationsProvider } from '../hooks/useConversations';
 import { useCallAccessPrompt } from '../hooks/useCallAccessPrompt';
 import { IncomingCallsProvider } from '../hooks/useIncomingCalls';
+import { useCallScreenAnimation } from '../hooks/useMotion';
 import { useSplashGate } from '../hooks/useSplashGate';
 import { UserSettingsProvider } from '../hooks/useUserSettings';
 import { restoreLiveShares } from '../services/liveLocationManager';
@@ -28,6 +29,7 @@ function RootNav() {
   const { themeColors } = useTheme();
   const { isLoading, firebaseUser } = useAuth();
   useSplashGate(!isLoading);
+  const callAnimation = useCallScreenAnimation(); // the call screens rise from the bottom unless another animation style was chosen
 
   // Ringtone access, "Display over other apps" and full-screen call alerts are asked once per phone when the app starts, not
   // on top of a call screen (a cold start from a call notification opens one).
@@ -54,8 +56,8 @@ function RootNav() {
         <Stack.Screen name="shortcut/[action]" />
         {/* No swipe-back: it is easy to do by accident mid-call. The minimise button and the Android back button leave the
             call running (see ActiveCallHost); only hanging up ends it. */}
-        <Stack.Screen name="call/[id]" options={{ gestureEnabled: false, animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="group-call/[id]" options={{ gestureEnabled: false, animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="call/[id]" options={{ gestureEnabled: false, animation: callAnimation }} />
+        <Stack.Screen name="group-call/[id]" options={{ gestureEnabled: false, animation: callAnimation }} />
       </StartupStack>
     </>
   );

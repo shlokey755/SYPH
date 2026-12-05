@@ -23,6 +23,7 @@ import { ThemeColors } from '../../hooks/themeContext';
 import { timeWithDay } from '../../utils/dateLabels';
 import { readByList, Reader } from '../../utils/receipts';
 import { InitialAvatar } from './InitialAvatar';
+import { useModalAnimation } from '../../hooks/useMotion';
 
 export interface ReaderName {
   username: string;
@@ -41,6 +42,7 @@ interface Props {
 const CLOSE_DRAG = 90;
 
 export function ReadBySheet({ readers, nameOf, colors, onClose }: Props) {
+  const modalAnimation = useModalAnimation('slide'); // how this pop-up opens: its usual way, or the animation style chosen in the Me tab
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const drag = useRef(new Animated.Value(0)).current;
@@ -68,7 +70,7 @@ export function ReadBySheet({ readers, nameOf, colors, onClose }: Props) {
   const rows = readByList(readers);
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible transparent animationType={modalAnimation} onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close">
         {/* The sheet swallows taps so only the backdrop closes it. */}
         <Pressable onPress={() => {}} style={styles.stop}>

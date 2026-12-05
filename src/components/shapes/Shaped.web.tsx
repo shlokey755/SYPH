@@ -12,9 +12,11 @@ import type { ShapeGroup } from '../../utils/shapeSettings';
 
 export interface ShapedProps extends ViewProps {
   group: ShapeGroup;
+  /** Moves the box when the text box inside is tapped (the phone's animation styles); a browser ignores it. */
+  focus?: boolean;
 }
 
-export function Shaped({ group: _group, ...rest }: ShapedProps) {
+export function Shaped({ group: _group, focus: _focus, ...rest }: ShapedProps) {
   return <View {...rest} />;
 }
 

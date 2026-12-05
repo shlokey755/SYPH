@@ -16,7 +16,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,6 +24,8 @@ import { Shaped, ShapedPressable } from '../shapes/Shaped';
 import { useAuth } from '../../hooks/useAuth';
 import { SearchResult, useUserSearch } from '../../hooks/useUserSearch';
 import { addableResults, Candidate, limitText, togglePick } from '../../utils/callUpgrade';
+import { useModalAnimation } from '../../hooks/useMotion';
+import { MotionInput } from '../../components/MotionInput';
 
 const SEARCH_DELAY_MS = 300;
 
@@ -40,6 +41,7 @@ interface Props {
 }
 
 export function AddPeopleSheet({ visible, onClose, limit, excludeUids, onConfirm }: Props) {
+  const modalAnimation = useModalAnimation('slide'); // how this pop-up opens: its usual way, or the animation style chosen in the Me tab
   const insets = useSafeAreaInsets();
   const { themeColors } = useTheme();
   const { currentUser } = useAuth();
@@ -110,7 +112,7 @@ export function AddPeopleSheet({ visible, onClose, limit, excludeUids, onConfirm
   }, [busy, onClose]);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType={modalAnimation} onRequestClose={close} statusBarTranslucent>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={styles.scrim} onPress={close} accessibilityLabel="Close" />
         <Shaped
@@ -130,8 +132,8 @@ export function AddPeopleSheet({ visible, onClose, limit, excludeUids, onConfirm
             Adding someone turns this call into a group call. A group chat is made with everyone.
           </Text>
 
-          <Shaped group="fields" style={[styles.input, { backgroundColor: themeColors.inputBg, borderColor: themeColors.border }]}>
-            <TextInput
+          <Shaped group="fields" focus style={[styles.input, { backgroundColor: themeColors.inputBg, borderColor: themeColors.border }]}>
+            <MotionInput
               value={term}
               onChangeText={setTerm}
               placeholder="Search username"

@@ -1010,7 +1010,7 @@ Swipe sideways anywhere on Chat, Me or Add to move to the next or previous tab. 
 | Look | A cross-fade that never lets the background flash: the new tab rises quickly on top while the old one holds its opacity longer, so together they always cover at least 93% (a plain cross-fade leaves a quarter showing through in the middle) |
 | Thread | The navigator's own animation, on the phone's native animation thread, so a busy screen does not make it stutter |
 | First visit to a tab | The tab is built the first time it is opened (lazy), so that one fade can be a little less smooth on a slow phone. Later switches are smooth |
-| To change it | `TAB_FADE_MS` for the length, the curve in `tabFadeOpacity` (`utils/tabFade.ts`), the easing in `hooks/useTabFade.ts`. To fade on swipe only, or to slide instead, say so |
+| To change it | `TAB_FADE_MS` for the length, the curve in `tabFadeOpacity` (`utils/tabFade.ts`), the easing in `hooks/useTabMotion.ts`. To slide, rise, zoom or flip instead, pick a style in Me > Animations (1.26) |
 
 | Where | Detail |
 |-------|--------|
@@ -1041,6 +1041,59 @@ How it works: React Native's own `PanResponder` (`hooks/useTabSwipe.ts`), set on
 | Switch tabs in quick succession | Each fade follows the last without freezing or a stuck half-faded screen |
 | Turn on the phone's "remove animations", then swipe | Tabs switch instantly |
 | Use the browser version | No swipe, no fade; unchanged |
+
+### 1.26 Animation styles, v4.0 (Me tab > Animations; phone only; JavaScript only, no new APK, nothing to set up)
+
+A new **Animations** card in the Me tab (below Edges & angles) picks how SYPH moves. Nine styles, one pick for the whole app, and **Off** removes every animation. It ships with `eas update --message "v4.0 animations"`: no new package, no new permission, no Firebase change. The app version shown in the Me tab stays 7.5.5; "v4.0" labels this update (PR, docs, update message).
+
+| Style | Screens (a chat, a profile) | Tabs (swipe or tab bar) | Pop-ups and sheets | Things appearing | Tapped text box | Pressed button |
+|-------|------------------------------|--------------------------|--------------------|------------------|-----------------|----------------|
+| **Standard** (default) | The phone's usual push, as before v4.0 | The 280 ms ease fade of 1.25 | Each keeps its own (fade or slide), as before | Rises 14 pt while fading in | Grows 1% | Shrinks 3% |
+| Fade | Cross-fade | Fade | Fade | Fades in | Lights up with a quick fade | No shrink |
+| Slide | Slides in from the right | Fade plus a sideways slide (64 pt) | Slide | Slides in from the right | Grows 1.5% | Shrinks 3% |
+| Slide up | Slides up from the bottom | Fade plus a rise (48 pt) | Slide | Slides up (36 pt) | Grows 1.5% | Shrinks 3% |
+| Rise | Fades in while rising | Fade plus a small rise and shrink | Slide | Rises while fading in | Grows 1.5% | Shrinks 3% |
+| Push | A short slide with a fade | Fade plus a short slide (28 pt) | Slide | A short slide (18 pt) | Grows 1.5% | Shrinks 3% |
+| Zoom | Fade (Android has no native zoom for a whole screen) | Fade plus a zoom (92%) | Fade | Grows in from 88% | Grows 3% | Shrinks 6% |
+| Flip | Flips over | Fade plus a turn (55 degrees) | Fade | Turns in (70 degrees) | Grows 1.5% | Shrinks 4% |
+| **Off** | None | Instant | None | Just there | Nothing | Nothing |
+
+| Where it is wired | Detail |
+|-------------------|--------|
+| Opening a chat, opening a profile, and every other screen | The root stack (`components/StartupStack.tsx`). Still no animation until the splash screen is gone, so startup does not twitch |
+| The call screens | Rise from the bottom as before in Standard; follow the style otherwise |
+| Switching tabs | `hooks/useTabMotion.ts` (the 1.25 fade plus the style's own movement) |
+| All 12 pop-ups and sheets (dialogs, message menu, video, forward, group info, share location, GIFs, location viewer, read by, add people, incoming call, group name) | `useModalAnimation(original)` in `hooks/useMotion.ts`. Android's pop-up only knows none, fade and slide, so the other styles use the nearest one |
+| Clicking a text box (the keyboard opening) | The box around it grows or lights up while it has the keyboard: the message box, the searches (Add, chat, GIFs, add people), name, email and username boxes, login, register, group name (`components/MotionInput.tsx`, `focus` prop of `Shaped`) |
+| Adding new users | The search results on the Add tab come in one after another (the first 8 staggered 45 ms apart, the rest together). Each result plays once per search |
+| Opening a profile | The avatar and name, the email and each call of the history move in |
+| Chat | Only a message that arrives while the chat is open moves in; the messages it opens with and older ones loaded by scrolling are never animated |
+| Buttons | Every `ShapedPressable` gets a little smaller while pressed (`components/shapes/Shaped.tsx`) |
+
+| Rule | Detail |
+|------|--------|
+| The phone's "remove animations" setting | Always wins: while it is on, the style plays as Off whatever was picked, and the Animations card says so |
+| Where it is kept | On this phone only (`syph.motion`, `services/motionStore.ts`); not on the profile, because how things move belongs to the phone in the hand. A new phone starts on Standard |
+| The browser version | Not included, like the shapes: `hooks/useMotion.web.ts` is Off, so everything there moves as it always did |
+| Preview | The card has a Replay button, a sample row that plays the style, a text box and a button to try it |
+| To change a style | The mapping tables are all in `utils/motionSettings.ts`; each style's label is in `MOTION_STYLE_INFO` |
+
+**Checked:** both type-checks, the whole unit suite (877 tests, 49 of them new: the styles and what each does for each kind of movement, that every pop-up and text box is wired, the browser untouched), and the real expo-router tab navigator plus the real `Entrance` and `MotionInput` run headless (32 checks: every style ends shown and in place, mid-switch Slide moves sideways, Zoom resizes, Flip turns, Standard and Fade only fade, Off switches at once, a list staggers, an item plays once, a tapped box grows and settles). That run had the animations driven from JavaScript (jest cannot run the native thread); on a phone they run natively. **Not run on a phone**, so how each style feels is yours to judge.
+
+| Test (phone, after `eas update`) | Expect |
+|----------------------------------|--------|
+| Me > Animations, pick Slide | The sample row slides in, and the card shows Slide selected |
+| Open a chat from the Chat tab, then go back | The chat slides in from the right, and back again |
+| Open a contact's profile | The screen opens in the chosen style; the avatar, email and call rows move in one after another |
+| Add tab: search a name | The results come in one after another |
+| Tap the message box, a search box, the name box | The box grows a little (or lights up in Fade) while the keyboard is open, and settles when it closes |
+| Open the message menu, the GIF picker, the forward list | They open in the chosen style (slide or fade) |
+| Send yourself a message while the chat is open | Only the new message moves in; the old ones stay still |
+| Switch tabs | The 1.25 fade plus the style's movement |
+| Pick Off | Nothing moves anywhere: screens, tabs, pop-ups, lists and buttons are instant |
+| Turn on the phone's "remove animations" | Nothing moves, and the card says the phone's setting is on |
+| Standard | Looks like before v4.0 (a screen push, the 280 ms tab fade, pop-ups as they were) |
+| Browser version | Unchanged, no Animations card |
 
 ## 2. Data model (Firestore)
 
