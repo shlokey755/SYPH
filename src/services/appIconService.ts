@@ -52,13 +52,13 @@ function currentIcon(module: IconModule, last: string | null): string | null {
 }
 
 /**
- * Sets the launcher icon: the one closest to the colour-wheel hue when there is one, otherwise the one that belongs to
- * `theme`. Never throws.
+ * Sets the launcher icon: the one closest to the colour-wheel hue when there is one (from the set painted for that theme, on
+ * its background and in the accent the app itself shows), otherwise the one that belongs to `theme`. Never throws.
  */
 export async function applyThemeIcon(theme: ThemeOption, accentHue: number | null = null): Promise<void> {
   if (Platform.OS === 'web') return;
   try {
-    const icon = accentHue === null ? iconForTheme(theme) : iconNameForHue(accentHue);
+    const icon = accentHue === null ? iconForTheme(theme) : iconNameForHue(accentHue, theme);
     const module = loadModule();
     if (!module) return;
     const last = await AsyncStorage.getItem(STORAGE_KEY).catch(() => null);
