@@ -33,6 +33,7 @@ import { MessageAction, MessageActionSheet } from '../../components/chat/Message
 import { DateSeparator, DayChip } from '../../components/chat/DateSeparator';
 import { MessageBubble } from '../../components/chat/MessageBubble';
 import { MessageInput } from '../../components/chat/MessageInput';
+import { PinnedBar } from '../../components/chat/PinnedBar';
 import { LocationShareSheet } from '../../components/chat/LocationShareSheet';
 import { LocationViewer } from '../../components/chat/LocationViewer';
 import { OfflineBanner } from '../../components/OfflineBanner';
@@ -48,6 +49,7 @@ import { warmGifs } from '../../services/gifService';
 import { useLiveShareIn } from '../../hooks/useLiveShares';
 import { useTypingPeers, useTypingReporter } from '../../hooks/useTyping';
 import { useMessages } from '../../hooks/useMessages';
+import { usePinnedMessages } from '../../hooks/usePinnedMessages';
 import { useProfiles } from '../../hooks/useProfiles';
 import { useShareMyEmail } from '../../hooks/useShareMyEmail';
 import { ReaderName, ReadBySheet } from '../../components/chat/ReadBySheet';
@@ -73,6 +75,8 @@ import {
 } from '../../utils/conversation';
 import { dayHeaders, dayLabelsEach, floatingDayLabel } from '../../utils/dateLabels';
 import { searchMessages } from '../../utils/messages';
+import { checkPin, cleanPins, pinRefusal } from '../../utils/pins';
+import { nextReaction, ReactionSummary } from '../../utils/reactions';
 import { latestSentId, MessageReceipts, Reader, receiptsFor } from '../../utils/receipts';
 import { typingLabel } from '../../utils/typing';
 import { Entrance, markEntered } from '../../components/Entrance';
@@ -133,7 +137,14 @@ export default function ChatScreen() {
 
   const myUid = currentUser?.uid;
   const conversation = conversationId ? getConversation(conversationId) : undefined;
-  const { messages, isLoading, loadMore } = useMessages(conversationId, myUid);
+  const { messages, isLoading, hasMore, loadMore } = useMessages(conversationId, myUid);
+
+  // Pinned messages (utils/pins.ts): the chat keeps their ids, and each is read live so one far back is still shown.
+  const pinKey = (conversation?.pinned ?? []).join('|');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const pinnedIds = useMemo(() => cleanPins(conversation?.pinned), [pinKey]);
+  const pinnedSet = useMemo(() => new Set(pinnedIds), [pinnedIds]);
+  const pinnedMessages = usePinnedMessages(conversationId, pinnedIds, myUid);
   // Only a message that arrives while the chat is open moves in (animation styles, Me tab): the newest one it opens with is shown as it is.
   const openedWith = useRef<string | null>(null);
   if (messages.length > 0 && openedWith.current !== conversationId) {
@@ -355,6 +366,19 @@ export default function ChatScreen() {
         case 'forward':
           setForwardMessage(message);
           break;
+        case 'pin': {
+          const check = checkPin(pinnedIds, message);
+          if (!check.ok) {
+            toast.info(pinRefusal(check.reason));
+            break;
+          }
+          await chat.pinMessage(conversationId, message.id);
+          toast.success('Pinned');
+          break;
+        }
+        case 'unpin':
+          await chat.unpinMessage(conversationId, message.id);
+          break;
         case 'deleteForMe':
           await chat.deleteMessageForMe(conversationId, message.id, myUid);
           break;
@@ -368,7 +392,7 @@ export default function ChatScreen() {
                 (async () => {
                   // A live location stops first, so deleting its message never leaves a position being broadcast.
                   if (message.type === 'location') await stopLiveShare(message.id);
-                  await chat.deleteMessageForEveryone(conversationId, message.id);
+                  await chat.deleteMessageForEveryone(conversationId, message.id, pinnedSet.has(message.id));
                 })().catch((e) => toast.error('Could not delete', errorText(e)));
               },
             },
@@ -379,6 +403,31 @@ export default function ChatScreen() {
       toast.error('Action failed', errorText(e));
     }
   };
+
+  // Reactions: one emoji per person. The same one again takes it back. Not awaited, so offline it is queued like a message.
+  const handleReact = useCallback(
+    (message: Message, emoji: string) => {
+      if (!conversationId || !myUid) return;
+      const next = nextReaction(message.reactions?.[myUid], emoji);
+      chat.setReaction(conversationId, message.id, myUid, next).catch((e) => toast.error('Could not react', errorText(e)));
+    },
+    [conversationId, myUid, toast]
+  );
+  const handleSheetReact = useCallback(
+    (emoji: string, message: Message) => {
+      setActionMessage(null);
+      handleReact(message, emoji);
+    },
+    [handleReact]
+  );
+  // Holding a reaction under a message says who left it.
+  const handleShowReactors = useCallback(
+    (_message: Message, summary: ReactionSummary) => {
+      const who = summary.uids.map((uid) => (uid === myUid ? 'You' : memberNamesRef.current[uid] ?? 'Someone'));
+      Alert.alert(`${summary.emoji} ${summary.count === 1 ? '1 reaction' : `${summary.count} reactions`}`, who.join('\n'));
+    },
+    [myUid]
+  );
 
   const handleForward = async (target: Conversation) => {
     const original = forwardMessage;
@@ -583,6 +632,61 @@ export default function ChatScreen() {
     [visibleMessages, toast]
   );
 
+  // Going to a pinned message that is further back than what is loaded: the chat loads older messages a page at a time
+  // until it is there (at most JUMP_PAGES pages), then scrolls to it.
+  const JUMP_PAGES = 12;
+  const [jump, setJump] = useState<{ id: string; pages: number } | null>(null);
+  const goToPin = useCallback(
+    (message: Message) => {
+      if (searchOpen) {
+        setSearchOpen(false);
+        setSearchText('');
+      }
+      setJump({ id: message.id, pages: 0 });
+    },
+    [searchOpen]
+  );
+  useEffect(() => {
+    if (!jump) return;
+    if (visibleMessages.some((m) => m.id === jump.id)) {
+      setJump(null);
+      scrollToMessage(jump.id);
+    } else if (hasMore && jump.pages < JUMP_PAGES) {
+      loadMore();
+      setJump({ id: jump.id, pages: jump.pages + 1 });
+    } else if (!isLoading) {
+      setJump(null);
+      toast.info('That message is too far back to jump to');
+    }
+  }, [jump, visibleMessages, hasMore, isLoading, loadMore, scrollToMessage, toast]);
+  // A row further than what has been drawn: go to where it should be, then try once more (a second failure gives up).
+  const retriedIndex = useRef<number | null>(null);
+  const onScrollToIndexFailed = useCallback(
+    (info: { index: number; averageItemLength: number }) => {
+      if (retriedIndex.current === info.index) {
+        retriedIndex.current = null;
+        toast.info('Original message is not loaded');
+        return;
+      }
+      retriedIndex.current = info.index;
+      listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+      setTimeout(() => {
+        listRef.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.5 });
+        setTimeout(() => {
+          if (retriedIndex.current === info.index) retriedIndex.current = null;
+        }, 800);
+      }, 120);
+    },
+    [toast]
+  );
+  const unpinFromBar = useCallback(
+    (message: Message) => {
+      if (!conversationId) return;
+      chat.unpinMessage(conversationId, message.id).catch((e) => toast.error('Could not unpin', errorText(e)));
+    },
+    [conversationId, toast]
+  );
+
   // What happened to each message you sent (utils/receipts.ts). Equal results are reused as the same object so that a
   // receipt for one message does not redraw every other bubble.
   const receiptCache = useRef(new Map<string, MessageReceipts>());
@@ -609,6 +713,9 @@ export default function ChatScreen() {
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [memberKey]);
+
+  const memberNamesRef = useRef(memberNames);
+  memberNamesRef.current = memberNames;
 
   // The "Read by" list shows live usernames (and a display name when they have one), fetched only when it is opened.
   const readerUids = useMemo(() => readersSheet?.map((r) => r.uid) ?? [], [readersSheet]);
@@ -650,11 +757,15 @@ export default function ChatScreen() {
             latestSent={item.id === latestSentMessageId}
             onOpenReaders={openReaders}
             onRetry={handleFailedPress}
+            myUid={myUid}
+            onReact={handleReact}
+            onShowReactors={handleShowReactors}
+            pinned={pinnedSet.has(item.id)}
           />
         </Entrance>
       );
     },
-    [myUid, conversation, themeColors, scrollToMessage, handleSwipeReply, dayLabels, receiptsOf, memberNames, latestSentMessageId, openReaders, handleFailedPress]
+    [myUid, conversation, themeColors, scrollToMessage, handleSwipeReply, dayLabels, receiptsOf, memberNames, latestSentMessageId, openReaders, handleFailedPress, handleReact, handleShowReactors, pinnedSet]
   );
 
   return (
@@ -775,6 +886,8 @@ export default function ChatScreen() {
         </View>
       )}
 
+      <PinnedBar pins={pinnedMessages} names={memberNames} colors={themeColors} onJump={goToPin} onUnpin={unpinFromBar} />
+
       {/* Messages */}
       {isLoading && messages.length === 0 ? (
         <View style={styles.center}>
@@ -797,7 +910,7 @@ export default function ChatScreen() {
             scrollEventThrottle={100}
             viewabilityConfig={viewabilityConfig}
             onViewableItemsChanged={onViewableItemsChanged}
-            onScrollToIndexFailed={() => toast.info('Original message is not loaded')}
+            onScrollToIndexFailed={onScrollToIndexFailed}
             ListEmptyComponent={
               <View style={[styles.center, styles.flipped]}>
                 <Text style={{ color: themeColors.subText }}>
@@ -838,6 +951,9 @@ export default function ChatScreen() {
         colors={themeColors}
         onSelect={handleAction}
         onClose={() => setActionMessage(null)}
+        pinned={!!actionMessage && pinnedSet.has(actionMessage.id)}
+        myReaction={actionMessage && myUid ? actionMessage.reactions?.[myUid] : undefined}
+        onReact={handleSheetReact}
       />
       <LocationShareSheet
         visible={locationSheetOpen}
