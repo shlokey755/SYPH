@@ -39,7 +39,7 @@
 | **Shapes** | Sharp squares by default. In the Me tab, Silhouettes gives avatars, bubbles, buttons, fields, cards and badges each an outline (square, circle, hexagon, pentagon or custom), and Edges & angles sets a custom shape's sides (3 to 12), corner softness and tilt, with a Back to sharp squares button. Saved to your profile. Phone only. |
 | **Tabs** | Swipe left or right anywhere on Chat, Me or Add to go to the next or previous tab (no wrap-around); the tab bar still works. Phone only. |
 | **Animations** | Eight animation styles in the Me tab (Standard, Fade, Slide, Slide up, Rise, Push, Zoom, Flip), or Off to remove them all, for opening chats and profiles, switching tabs, pop-ups, text boxes, new people and messages. Your phone's remove-animations setting always wins. |
-| **App icon** | The launcher icon follows your theme, or your colour wheel pick (6 theme icons and 12 colour icons). Long-press it for your three latest chats (Android). |
+| **App icon** | The launcher icon follows your theme, or your colour wheel pick (6 theme icons, and 12 colour icons for each theme). Long-press it for your three latest chats (Android). |
 | **Updates** | An Update button in the Me tab: it turns active when a new update arrives, downloads it inside the app, or opens the new APK. |
 | **Offline** | An offline banner, and messages you send are queued until you are back online. |
 | **Sign-in** | Username or email, password reset, optional display name, and three intro slides the first time. |
