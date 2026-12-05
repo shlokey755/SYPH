@@ -12,6 +12,7 @@ import { ChatShortcutsBridge } from '../components/ChatShortcutsBridge';
 import { StartupStack } from '../components/StartupStack';
 import { ToastProvider } from '../hooks/toastNotifications';
 import { AuthProvider, useAuth } from '../hooks/useAuth';
+import { useSignedOutRedirect } from '../hooks/useSignedOutRedirect';
 import { ConversationsProvider } from '../hooks/useConversations';
 import { useCallAccessPrompt } from '../hooks/useCallAccessPrompt';
 import { IncomingCallsProvider } from '../hooks/useIncomingCalls';
@@ -29,6 +30,7 @@ function RootNav() {
   const { themeColors } = useTheme();
   const { isLoading, firebaseUser } = useAuth();
   useSplashGate(!isLoading);
+  useSignedOutRedirect(firebaseUser?.uid, isLoading); // logging out (or losing the account) always lands on the login page
   const callAnimation = useCallScreenAnimation(); // the call screens rise from the bottom unless another animation style was chosen
 
   // Ringtone access, "Display over other apps" and full-screen call alerts are asked once per phone when the app starts, not
