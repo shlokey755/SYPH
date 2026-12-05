@@ -1095,7 +1095,7 @@ A new **Animations** card in the Me tab (below Edges & angles) picks how SYPH mo
 | Standard | Looks like before v4.0 (a screen push, the 280 ms tab fade, pop-ups as they were) |
 | Browser version | Unchanged, no Animations card |
 
-### 1.25 Screen sharing and "take control" (web only; JavaScript, nothing to set up)
+### 1.27 Screen sharing and "take control" (web only; JavaScript, nothing to set up)
 
 In a browser call (1-to-1 or group) there is a **Share your screen** button on the plank. The other people see the screen in place of the call picture. They can **Ask to control** (pointer, clicks, scrolling and typing); the sharer sees "X wants to control your SYPH screen" with Allow / Deny, and "Stop control" at any time.
 
