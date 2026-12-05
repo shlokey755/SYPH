@@ -63,7 +63,8 @@ export interface MeshPeerInfo<TStream> {
 
 export interface MeshDeps<TStream> {
   self: { uid: string; sid: string };
-  createPeer: () => PeerConnectionLike<TStream>;
+  /** Called once for each connection the mesh opens, with the id of the person it is for. */
+  createPeer: (uid: string) => PeerConnectionLike<TStream>;
   /** Fire and forget; the transport reports its own errors. */
   sendSignal: (signal: Signal) => void;
   /** Called whenever what is known about one other person changes. `null` means they are gone. */
@@ -182,7 +183,7 @@ export function createMesh<TStream>(deps: MeshDeps<TStream>) {
   };
 
   const newConn = (uid: string, sid: string, offering: boolean, attempts: number): Conn<TStream> => {
-    const pc = deps.createPeer();
+    const pc = deps.createPeer(uid);
     const conn: Conn<TStream> = {
       uid,
       sid,

@@ -16,6 +16,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { ControlButton } from '../../components/call/ControlButton';
+import { RemoteScreen, ShareScreenButton, useIsViewingShare } from '../../components/call/ScreenShareUI';
 import { ParticipantTile } from '../../components/call/ParticipantTile';
 import { CallPlank } from '../../components/call/CallPlank';
 import { buttonInk, MapButton, Page, RoundButton, roundLook, Text } from '../../components/parchment';
@@ -143,6 +144,7 @@ function GroupCallView({
   else status = `${participantCountLabel(others.length + 1)} · ${formatCallClock(session.seconds)}`;
 
   const title = conversation?.groupName || 'Group call';
+  const viewingShare = useIsViewingShare() && phase !== 'ended';
   const ended = phase === 'ended';
 
   return (
@@ -173,7 +175,9 @@ function GroupCallView({
             <View style={styles.side} />
           </View>
 
-          <View style={styles.grid} onLayout={onGridLayout}>
+          {viewingShare ? <RemoteScreen /> : null}
+
+          <View style={viewingShare ? styles.gridSmall : styles.grid} onLayout={onGridLayout}>
             {!ended && grid.width > 0 && (
               <View style={styles.tiles}>
                 {others.map((person) => (
@@ -222,6 +226,7 @@ function GroupCallView({
                 onPress={session.toggleCamera}
               />
             )}
+            <ShareScreenButton />
             <RoundButton tone="wax" size={64} onPress={session.hangUp} accessibilityLabel="Leave call">
               <Ionicons name="call" size={28} color={roundLook(c, 'wax').ink} style={styles.hangUpIcon} />
             </RoundButton>
@@ -241,6 +246,8 @@ const styles = StyleSheet.create({
   title: { fontSize: 34, lineHeight: 40, maxWidth: '100%', textAlign: 'center' },
   status: { fontSize: 20, lineHeight: 24, textAlign: 'center' },
   grid: { flex: 1 },
+  // While someone's screen is up, everyone's frame shrinks to a strip beneath it.
+  gridSmall: { height: 130, marginTop: 8 },
   // A last row with fewer frames sits in the middle, and the whole group in the middle of the space.
   tiles: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignContent: 'center' },
   // The phone glyph points up-right; turned over it reads as "hang up".

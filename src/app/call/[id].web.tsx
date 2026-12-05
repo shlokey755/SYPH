@@ -17,6 +17,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native';
 import { AddPeopleSheet } from '../../components/call/AddPeopleSheet';
 import { ControlButton } from '../../components/call/ControlButton';
+import { RemoteScreen, ShareScreenButton, useIsViewingShare } from '../../components/call/ScreenShareUI';
 import { CallPlank } from '../../components/call/CallPlank';
 import { Avatar, buttonInk, MapButton, Page, Paper, RoundButton, roundLook, Text } from '../../components/parchment';
 import { useTheme } from '../../theme/mapTheme';
@@ -195,6 +196,8 @@ function DirectCallView({
   // Muted icon: over the corner of their video when it is showing, otherwise on their profile panel.
   const mute = muteIndicator({ remoteMuted: session.remoteMuted, ended, remoteTile: tiles.remote });
   const showVideo = remoteHasVideo && !ended;
+  // Someone's shared screen takes the stage; the camera frame and the small picture of myself stay as they were.
+  const viewingShare = useIsViewingShare() && !ended;
 
   return (
     <Page variant="map">
@@ -214,7 +217,9 @@ function DirectCallView({
           </View>
 
           <View style={styles.stage}>
-            {showVideo ? (
+            {viewingShare ? (
+              <RemoteScreen />
+            ) : showVideo ? (
               <View style={[styles.frame, { borderColor: c.wood, backgroundColor: c.burn }]}>
                 {RTCView ? (
                   <RTCView streamURL={session.remoteStream!.toURL()} style={StyleSheet.absoluteFill} objectFit="cover" zOrder={0} />
@@ -339,6 +344,7 @@ function DirectCallView({
                 onPress={session.toggleCamera}
               />
             )}
+            <ShareScreenButton />
             <RoundButton tone="wax" size={64} onPress={session.hangUp} accessibilityLabel="Hang up">
               <Ionicons name="call" size={28} color={roundLook(c, 'wax').ink} style={styles.hangUpIcon} />
             </RoundButton>

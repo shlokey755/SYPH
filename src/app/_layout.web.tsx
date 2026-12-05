@@ -3,12 +3,14 @@
 // typefaces are registered before anything is drawn, Alert.alert (empty in React Native Web) opens a parchment dialog, the push
 // request a browser may not make goes through the push gateway, and the stack sits inside the desktop shell (rail, chat list and
 // wide map page on a wide window).
+// The share bar and the controller's pointer sit at the root so they show on whatever page the person is on while sharing.
 // A phone never loads this file. When _layout.tsx gains a provider or a screen, add it here too (docs/PARCHMENT.md).
 import '../services/liveLocationTask';
 import { DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import React, { useEffect } from 'react';
 import { Alert } from 'react-native';
 import { ActiveCallProvider } from '../components/call/ActiveCallHost';
+import { RemoteCursorOverlay, ShareBanner } from '../components/call/ScreenShareUI';
 import { ChatShortcutsBridge } from '../components/ChatShortcutsBridge';
 import { DesktopShell } from '../components/desktop/DesktopShell';
 import { DialogHost, useDesktopLayout } from '../components/parchment';
@@ -124,6 +126,8 @@ export default function RootLayout() {
                 <ActiveCallProvider>
                   <RootNav />
                   <DialogHost />
+                  <ShareBanner />
+                  <RemoteCursorOverlay />
                 </ActiveCallProvider>
               </IncomingCallsProvider>
             </ConversationsProvider>

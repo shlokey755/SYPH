@@ -33,6 +33,7 @@ import {
   writePeer,
 } from '../services/groupCallService';
 import { notifyGroupCall } from '../services/pushSender';
+import { attachShareLink, isShareStream } from '../services/screenShare';
 import { getIceServers, getWebRTC, PeerEvents } from '../services/webrtc';
 import { CallType } from '../types';
 import { AudioRoute, nextRoute, RouteState } from '../utils/audioRoute';
@@ -204,9 +205,13 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
 
     // ---------- one peer connection (what the mesh asks for) ----------
 
-    const makePeer = (): PeerConnectionLike<MediaStream> => {
+    const makePeer = (uid: string): PeerConnectionLike<MediaStream> => {
       const pc = new WebRTC.RTCPeerConnection({ iceServers: getIceServers() });
       stream?.getTracks().forEach((track) => pc.addTrack(track, stream!));
+      // Web only (a phone gets a function that does nothing): a data channel for screen sharing, made before the offer so that
+      // it is part of it. Of any two people the one with the larger id is polite if both offer at once.
+      const username = tracker.present(Date.now()).find((p) => p.uid === uid)?.username ?? 'Someone';
+      const detachShare = attachShareLink(pc, { peer: uid, name: username, polite: self.uid > uid });
 
       let onIce: ((c: { candidate: string; sdpMid: string | null; sdpMLineIndex: number | null }) => void) | undefined;
       let onStream: ((s: MediaStream) => void) | undefined;
@@ -219,7 +224,8 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
       });
       events.addEventListener('track', (event) => {
         const remote = event.streams[0];
-        if (remote) onStream?.(remote);
+        // A shared screen arrives as a stream of its own and must not replace the person's camera.
+        if (remote && !isShareStream(remote.id)) onStream?.(remote);
       });
       // Both events are wired because platforms differ in which one they reliably emit (same as 1-to-1 calls).
       events.addEventListener('connectionstatechange', () => {
@@ -248,7 +254,10 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
         setLocalDescription: (d) => pc.setLocalDescription(new WebRTC.RTCSessionDescription(d)),
         setRemoteDescription: (d) => pc.setRemoteDescription(new WebRTC.RTCSessionDescription(d)),
         addIceCandidate: (c) => pc.addIceCandidate(new WebRTC.RTCIceCandidate(c)),
-        close: () => pc.close(),
+        close: () => {
+          detachShare();
+          pc.close();
+        },
         onIceCandidate: (l) => (onIce = l),
         onRemoteStream: (l) => (onStream = l),
         onState: (l) => (onState = l),
