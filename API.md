@@ -468,7 +468,16 @@ SYPH has **no ringtone or message tone of its own** any more. The SYPH, Pop and 
 | The caller hears the usual "tu-tu" while the other phone rings | Unchanged |
 | Vibration | Me tab > **Sounds & vibration** > Vibration (calls and messages). Touch feedback (a tick on send, a pulse when a call connects or ends) is a separate switch |
 
-The Me tab card now has: Vibration, Touch feedback, a **Test** button for the call ringtone, a **Test** button for the message sound, and **Open phone sound settings** (Android Settings > Apps > SYPH > Notifications, where the *Messages* sound can be changed).
+The Me tab card now has: Vibration, Touch feedback, a **Test** button for the call ringtone, a **Test** button for the message sound, and **Open phone sound settings** (Android's Sound settings).
+
+**Set SYPH's sound settings (Dec 4, JavaScript only, no new APK).** Under *Call ringtone* and under *Message sound* the old grey line ("Your phone's own ringtone", "Your phone's own notification sound") is now an underlined link, **Set SYPH's sound settings**. It opens the phone's Settings app, where one of the sounds already installed on the phone is picked (SYPH has no sounds of its own):
+
+| Link under | Opens | If the phone has no such page |
+|------------|-------|-------------------------------|
+| Call ringtone | The phone's **Sound settings** (ringtone list). SYPH rings calls with that ringtone, open or closed | SYPH's app settings page |
+| Message sound | SYPH's own **Messages** notification page (Android 8+), where its sound is chosen | SYPH's notification settings, then the phone's Sound settings, then SYPH's app settings page |
+
+The pages tried in order are in `utils/soundSettings.ts`; the link and fallbacks are in `components/profile/SoundsSection.tsx`. The call ringtone cannot be set per app: SYPH rings with the phone's ringtone, so that link opens the phone's list, not a SYPH-only page. The bottom button still opens the phone's Sound settings. **Checked:** 7 unit tests for the page lists and the wording, both type-checks. **Not run on a phone** (the pages are standard Android settings, but makers' versions of Android differ; a missing page falls back as above).
 
 **Permissions:** none for the sounds. Android lets every app play the default ringtone and notification sound. What does need you is the full-screen call screen (see 1.16.1): SYPH asks for that once, after you sign in.
 
@@ -480,6 +489,7 @@ The Me tab card now has: Vibration, Touch feedback, a **Test** button for the ca
 
 | # | Do this | Expect |
 |---|---------|--------|
+| 0 | Me tab > Sounds & vibration > tap **Set SYPH's sound settings** under Call ringtone, then under Message sound | The first opens the phone's Sound settings, the second SYPH's Messages notification page; picking a sound there and coming back, Test plays it |
 | 1 | Me tab > Sounds & vibration > Test (ringtone) | Your phone's ringtone plays for about 3 seconds |
 | 2 | Test (message sound) | Your phone's notification sound plays once |
 | 3 | Change the phone's default ringtone, press Test again | The new ringtone plays |
