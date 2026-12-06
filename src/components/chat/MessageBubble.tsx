@@ -7,6 +7,7 @@ import { useSwipeToReply } from '../../hooks/useSwipeToReply';
 import { Message } from '../../types';
 import { withAlpha } from '../../utils/color';
 import { formatClock } from '../../utils/conversation';
+import { reactionLabel, summarizeReactions, ReactionSummary } from '../../utils/reactions';
 import { isHollow, MessageReceipts, Reader, showsQueue, statusIcon, StatusIconKind } from '../../utils/receipts';
 import { ShapedPressable } from '../shapes/Shaped';
 import { LinkPreviewCard } from './LinkPreviewCard';
@@ -35,6 +36,14 @@ interface Props {
   onOpenReaders?: (message: Message, readers: Reader[]) => void;
   /** Tapping the red alert of a message that was not sent. */
   onRetry?: (message: Message) => void;
+  /** The signed-in person, to tell which reaction is theirs. */
+  myUid?: string;
+  /** Tapping a reaction under the message adds the same one, or removes yours. */
+  onReact?: (message: Message, emoji: string) => void;
+  /** Holding a reaction asks who reacted with it. */
+  onShowReactors?: (message: Message, summary: ReactionSummary) => void;
+  /** This message is one of the chat's pinned messages. */
+  pinned?: boolean;
 }
 
 /** A clock while sending, one tick when sent, two faint ticks when delivered. (A failed message has its alert beside the bubble.) */
@@ -67,6 +76,10 @@ function MessageBubbleBase({
   latestSent = false,
   onOpenReaders,
   onRetry,
+  myUid,
+  onReact,
+  onShowReactors,
+  pinned = false,
 }: Props) {
   const deleted = message.deletedForEveryone;
   const shape = useShape('messages');
@@ -105,6 +118,10 @@ function MessageBubbleBase({
   const failed = state === 'failed';
   const icon = state ? statusIcon(state) : null;
   const readers = receipts?.readers ?? [];
+  const reactions = useMemo(
+    () => (deleted ? [] : summarizeReactions(message.reactions, myUid)),
+    [deleted, message.reactions, myUid]
+  );
 
   // Swipe right to reply (a deleted message cannot be replied to).
   const canSwipe = !!onSwipeReply && !deleted && !failed;
@@ -228,11 +245,37 @@ function MessageBubbleBase({
           )}
 
           <View style={styles.footer}>
+            {pinned && !deleted && <Ionicons name="pin" size={11} color={subColor} accessibilityLabel="Pinned" />}
             <Text style={[styles.time, { color: subColor }]}>{formatClock(message.createdAt)}</Text>
             {isMine && icon && <StatusIcon kind={icon} color={ownSub} />}
           </View>
         </ShapedPressable>
       </Animated.View>
+      {reactions.length > 0 && (
+        <View style={[styles.chips, isMine ? styles.chipsMine : styles.chipsTheirs]}>
+          {reactions.map((summary) => (
+            <ShapedPressable
+              key={summary.emoji}
+              group="badges"
+              onPress={() => onReact?.(message, summary.emoji)}
+              onLongPress={() => onShowReactors?.(message, summary)}
+              delayLongPress={250}
+              accessibilityRole="button"
+              accessibilityLabel={reactionLabel(summary)}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: summary.mine ? withAlpha(colors.accent, 0.2) : colors.cardBackground,
+                  borderColor: summary.mine ? colors.accent : colors.border,
+                },
+              ]}
+            >
+              <Text style={styles.chipEmoji}>{summary.emoji}</Text>
+              {summary.count > 1 && <Text style={[styles.chipCount, { color: colors.text }]}>{summary.count}</Text>}
+            </ShapedPressable>
+          ))}
+        </View>
+      )}
       {isMine && readers.length > 0 && (
         <ReadersQueue
           readers={readers}
@@ -280,4 +323,11 @@ const styles = StyleSheet.create({
   deleted: { fontSize: 14, fontStyle: 'italic' },
   footer: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 4, marginTop: 2 },
   time: { fontSize: 10, opacity: 0.8 },
+  // The reactions under a bubble, tucked against it on the side the bubble is on.
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, paddingHorizontal: 14, marginTop: -2, marginBottom: 2 },
+  chipsMine: { justifyContent: 'flex-end' },
+  chipsTheirs: { justifyContent: 'flex-start' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 3, borderWidth: 1, paddingHorizontal: 6, paddingVertical: 2 },
+  chipEmoji: { fontSize: 14 },
+  chipCount: { fontSize: 12, fontWeight: '600' },
 });

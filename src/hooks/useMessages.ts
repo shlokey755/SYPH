@@ -10,17 +10,19 @@ import {
   onSnapshot,
   orderBy,
   query,
-  QueryDocumentSnapshot,
+  DocumentSnapshot,
 } from 'firebase/firestore';
 import { useCallback, useEffect, useState } from 'react';
 import { db } from '../firebaseConfig';
 import { Message } from '../types';
 import { reuseUnchanged } from '../utils/messages';
+import { cleanReactions } from '../utils/reactions';
 
 const PAGE_SIZE = 40;
 
-function toMessage(docSnap: QueryDocumentSnapshot): Message {
-  const data = docSnap.data({ serverTimestamps: 'estimate' });
+/** A message document as the app uses it. */
+export function toMessage(docSnap: DocumentSnapshot): Message {
+  const data = docSnap.data({ serverTimestamps: 'estimate' }) ?? {};
   return {
     id: docSnap.id,
     type: data.type ?? 'text',
@@ -30,6 +32,7 @@ function toMessage(docSnap: QueryDocumentSnapshot): Message {
     senderId: data.senderId ?? '',
     senderUsername: data.senderUsername ?? 'Anonymous',
     replyTo: data.replyTo,
+    reactions: cleanReactions(data.reactions),
     forwarded: data.forwarded === true,
     deletedFor: data.deletedFor ?? [],
     deletedForEveryone: data.deletedForEveryone === true,

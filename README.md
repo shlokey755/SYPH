@@ -24,7 +24,7 @@
 
 | | What you get |
 |---|---|
-| **Chat** | One-to-one and group chats in real time. Reply (or swipe a message to the right), forward, copy, and delete for me or for everyone. Messages are grouped by day, with a typing indicator and in-chat search. A message of only emoji plays as an animated emoji. Long-press a chat in the list to delete it from your list; a new message brings it back. |
+| **Chat** | One-to-one and group chats in real time. Reply (or swipe a message to the right), forward, copy, and delete for me or for everyone. Hold a message to react with an emoji and to pin it (up to three pins per chat, shown in a strip under the header). Messages are grouped by day, with a typing indicator and in-chat search. A message of only emoji plays as an animated emoji. Long-press a chat in the list to delete it from your list; a new message brings it back. |
 | **People and groups** | The Add tab finds people by the start of their username. Start a one-to-one chat, or pick two or more people (and an optional name) for a group. A group's details list its members, and anyone can leave; the creator can also rename it and add or remove people. |
 | **Links** | Web links in messages are underlined and tappable. A YouTube video or Short plays in an in-app pop-up; any other link opens in the browser or the app that handles it. |
 | **Link previews** | YouTube and Shorts links also get a card (thumbnail, title, channel) that plays in the same pop-up. A removed video shows "Video unavailable". Free, no key. |
