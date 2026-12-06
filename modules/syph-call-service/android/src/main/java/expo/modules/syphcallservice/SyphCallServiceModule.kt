@@ -31,6 +31,10 @@ import expo.modules.kotlin.modules.ModuleDefinition
  *                                                call while SYPH is open); seconds above 0 ends it by itself (see RingtonePlayer.kt)
  *   stopRingtone()                               stop that ring
  *
+ * Screen sharing in video calls (phone):
+ *   enableScreenCapture()                        let react-native-webrtc start its media projection service before it captures the
+ *                                                screen (see ScreenCaptureSupport.kt). False when the library cannot be reached.
+ *
  * Long-press menu on the SYPH icon (the module holds it because it is SYPH's one native Android module):
  *   setChatShortcuts(json)                       replace the menu with the person's recent chats (see ChatShortcuts.kt)
  *   clearChatShortcuts()                         empty the menu (sign-out)
@@ -104,6 +108,12 @@ class SyphCallServiceModule : Module() {
     Function("stopRingtone") {
       RingtonePlayer.stop()
       true
+    }
+
+    // Screen sharing: react-native-webrtc's capture needs its foreground service enabled first. Missing in an older build, which JavaScript
+    // takes to mean "screen sharing is not available".
+    Function("enableScreenCapture") {
+      ScreenCaptureSupport.enable()
     }
 
     Function("setChatShortcuts") { json: String ->

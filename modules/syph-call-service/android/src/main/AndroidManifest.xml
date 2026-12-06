@@ -2,6 +2,8 @@
   <!-- Keeps a call going while SYPH is not on screen. Microphone is the type Android 14+ requires for call audio. -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+  <!-- Sharing the phone's screen in a video call: react-native-webrtc's own service has this type, and Android 14+ requires the permission. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <!-- The incoming-call screen over the lock screen (Android 14+ lets the person switch this off) ... -->
   <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
