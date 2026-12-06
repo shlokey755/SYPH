@@ -7,8 +7,10 @@
  * built-in accents are. Text on top of it is black or white, whichever reads better.
  *
  * The launcher icon cannot be recoloured while the app runs (Android only swaps between icons that were baked into the
- * app), so 12 icons exist, one every 30 degrees, and the wheel's hue picks the closest one. scripts/make-hue-icons.py paints
- * them with `hueIconAccents()` below, so the icon and the app use the same colours.
+ * app), so 12 icons exist, one every 30 degrees, and the wheel's hue picks the closest one. Every theme has its own 12, on
+ * the theme's own icon background (Cyber's black, Monochrome's white, Candy's beige...), because the wheel makes a hue into a
+ * different accent on a dark theme than on a light one. scripts/make-hue-icons.py paints them with `hueIconAccents()` below, so
+ * the icon and the app use the same colours.
  *
  * Utils do not import each other by value (the Node tests load them one by one), so nothing is imported here.
  */
@@ -17,11 +19,21 @@
 export const HUE_ICON_STEP = 30;
 export const HUE_ICON_COUNT = 360 / HUE_ICON_STEP;
 
-/** Names of the launcher icons in app.json: hue000, hue030, ... hue330. The name is also the Android resource name. */
-export const HUE_ICON_NAMES: string[] = Array.from(
-  { length: HUE_ICON_COUNT },
-  (_, index) => `hue${String(index * HUE_ICON_STEP).padStart(3, '0')}`
-);
+/** The theme whose wheel icons are named hue000... (the first ones made); every other theme's start with its id. */
+export const DEFAULT_ICON_THEME = 'cyber';
+
+/**
+ * Names of one theme's 12 launcher icons in app.json. Cyber's: hue000, hue030, ... hue330. Another theme's have its id in front:
+ * oceanhue000 ... The name is also the Android resource name, so it is all lower case (theme ids already are).
+ */
+export const hueIconNames = (theme: string = DEFAULT_ICON_THEME): string[] =>
+  Array.from({ length: HUE_ICON_COUNT }, (_, index) => {
+    const name = `hue${String(index * HUE_ICON_STEP).padStart(3, '0')}`;
+    return theme === DEFAULT_ICON_THEME ? name : `${theme}${name}`;
+  });
+
+/** Cyber's 12 (the first ones made). */
+export const HUE_ICON_NAMES: string[] = hueIconNames();
 
 /** A hue as a whole number from 0 to 359, whatever was given (-30 is 330, 360 is 0). */
 export const normalizeHue = (hue: number): number => ((Math.round(hue) % 360) + 360) % 360;
@@ -110,15 +122,15 @@ export function accentColors(hue: number, isDark: boolean): { accent: string; bu
   return { accent, buttonText: textOnAccent(accent) };
 }
 
-/** The launcher icon (a name from HUE_ICON_NAMES) closest to this hue. */
-export function iconNameForHue(hue: number): string {
-  return HUE_ICON_NAMES[Math.round(normalizeHue(hue) / HUE_ICON_STEP) % HUE_ICON_COUNT];
+/** The launcher icon of `theme` closest to this hue. */
+export function iconNameForHue(hue: number, theme: string = DEFAULT_ICON_THEME): string {
+  return hueIconNames(theme)[Math.round(normalizeHue(hue) / HUE_ICON_STEP) % HUE_ICON_COUNT];
 }
 
-/** For scripts/make-hue-icons.py: every launcher icon, its hue and the accent it is painted with (as on a dark theme). */
-export const hueIconAccents = (): { name: string; hue: number; accent: string }[] =>
-  HUE_ICON_NAMES.map((name, index) => ({
+/** For scripts/make-hue-icons.py: the 12 launcher icons of a theme, each one's hue and the accent it is painted with. */
+export const hueIconAccents = (theme: string, isDark: boolean): { name: string; hue: number; accent: string }[] =>
+  hueIconNames(theme).map((name, index) => ({
     name,
     hue: index * HUE_ICON_STEP,
-    accent: accentForHue(index * HUE_ICON_STEP, true),
+    accent: accentForHue(index * HUE_ICON_STEP, isDark),
   }));

@@ -145,6 +145,186 @@
           },
           "hue330": {
             "image": "./assets/images/hue-icons/hue330.png"
+          },
+          "monochromehue000": {
+            "image": "./assets/images/hue-icons/monochromehue000.png"
+          },
+          "monochromehue030": {
+            "image": "./assets/images/hue-icons/monochromehue030.png"
+          },
+          "monochromehue060": {
+            "image": "./assets/images/hue-icons/monochromehue060.png"
+          },
+          "monochromehue090": {
+            "image": "./assets/images/hue-icons/monochromehue090.png"
+          },
+          "monochromehue120": {
+            "image": "./assets/images/hue-icons/monochromehue120.png"
+          },
+          "monochromehue150": {
+            "image": "./assets/images/hue-icons/monochromehue150.png"
+          },
+          "monochromehue180": {
+            "image": "./assets/images/hue-icons/monochromehue180.png"
+          },
+          "monochromehue210": {
+            "image": "./assets/images/hue-icons/monochromehue210.png"
+          },
+          "monochromehue240": {
+            "image": "./assets/images/hue-icons/monochromehue240.png"
+          },
+          "monochromehue270": {
+            "image": "./assets/images/hue-icons/monochromehue270.png"
+          },
+          "monochromehue300": {
+            "image": "./assets/images/hue-icons/monochromehue300.png"
+          },
+          "monochromehue330": {
+            "image": "./assets/images/hue-icons/monochromehue330.png"
+          },
+          "candyhue000": {
+            "image": "./assets/images/hue-icons/candyhue000.png"
+          },
+          "candyhue030": {
+            "image": "./assets/images/hue-icons/candyhue030.png"
+          },
+          "candyhue060": {
+            "image": "./assets/images/hue-icons/candyhue060.png"
+          },
+          "candyhue090": {
+            "image": "./assets/images/hue-icons/candyhue090.png"
+          },
+          "candyhue120": {
+            "image": "./assets/images/hue-icons/candyhue120.png"
+          },
+          "candyhue150": {
+            "image": "./assets/images/hue-icons/candyhue150.png"
+          },
+          "candyhue180": {
+            "image": "./assets/images/hue-icons/candyhue180.png"
+          },
+          "candyhue210": {
+            "image": "./assets/images/hue-icons/candyhue210.png"
+          },
+          "candyhue240": {
+            "image": "./assets/images/hue-icons/candyhue240.png"
+          },
+          "candyhue270": {
+            "image": "./assets/images/hue-icons/candyhue270.png"
+          },
+          "candyhue300": {
+            "image": "./assets/images/hue-icons/candyhue300.png"
+          },
+          "candyhue330": {
+            "image": "./assets/images/hue-icons/candyhue330.png"
+          },
+          "oceanhue000": {
+            "image": "./assets/images/hue-icons/oceanhue000.png"
+          },
+          "oceanhue030": {
+            "image": "./assets/images/hue-icons/oceanhue030.png"
+          },
+          "oceanhue060": {
+            "image": "./assets/images/hue-icons/oceanhue060.png"
+          },
+          "oceanhue090": {
+            "image": "./assets/images/hue-icons/oceanhue090.png"
+          },
+          "oceanhue120": {
+            "image": "./assets/images/hue-icons/oceanhue120.png"
+          },
+          "oceanhue150": {
+            "image": "./assets/images/hue-icons/oceanhue150.png"
+          },
+          "oceanhue180": {
+            "image": "./assets/images/hue-icons/oceanhue180.png"
+          },
+          "oceanhue210": {
+            "image": "./assets/images/hue-icons/oceanhue210.png"
+          },
+          "oceanhue240": {
+            "image": "./assets/images/hue-icons/oceanhue240.png"
+          },
+          "oceanhue270": {
+            "image": "./assets/images/hue-icons/oceanhue270.png"
+          },
+          "oceanhue300": {
+            "image": "./assets/images/hue-icons/oceanhue300.png"
+          },
+          "oceanhue330": {
+            "image": "./assets/images/hue-icons/oceanhue330.png"
+          },
+          "foresthue000": {
+            "image": "./assets/images/hue-icons/foresthue000.png"
+          },
+          "foresthue030": {
+            "image": "./assets/images/hue-icons/foresthue030.png"
+          },
+          "foresthue060": {
+            "image": "./assets/images/hue-icons/foresthue060.png"
+          },
+          "foresthue090": {
+            "image": "./assets/images/hue-icons/foresthue090.png"
+          },
+          "foresthue120": {
+            "image": "./assets/images/hue-icons/foresthue120.png"
+          },
+          "foresthue150": {
+            "image": "./assets/images/hue-icons/foresthue150.png"
+          },
+          "foresthue180": {
+            "image": "./assets/images/hue-icons/foresthue180.png"
+          },
+          "foresthue210": {
+            "image": "./assets/images/hue-icons/foresthue210.png"
+          },
+          "foresthue240": {
+            "image": "./assets/images/hue-icons/foresthue240.png"
+          },
+          "foresthue270": {
+            "image": "./assets/images/hue-icons/foresthue270.png"
+          },
+          "foresthue300": {
+            "image": "./assets/images/hue-icons/foresthue300.png"
+          },
+          "foresthue330": {
+            "image": "./assets/images/hue-icons/foresthue330.png"
+          },
+          "sunsethue000": {
+            "image": "./assets/images/hue-icons/sunsethue000.png"
+          },
+          "sunsethue030": {
+            "image": "./assets/images/hue-icons/sunsethue030.png"
+          },
+          "sunsethue060": {
+            "image": "./assets/images/hue-icons/sunsethue060.png"
+          },
+          "sunsethue090": {
+            "image": "./assets/images/hue-icons/sunsethue090.png"
+          },
+          "sunsethue120": {
+            "image": "./assets/images/hue-icons/sunsethue120.png"
+          },
+          "sunsethue150": {
+            "image": "./assets/images/hue-icons/sunsethue150.png"
+          },
+          "sunsethue180": {
+            "image": "./assets/images/hue-icons/sunsethue180.png"
+          },
+          "sunsethue210": {
+            "image": "./assets/images/hue-icons/sunsethue210.png"
+          },
+          "sunsethue240": {
+            "image": "./assets/images/hue-icons/sunsethue240.png"
+          },
+          "sunsethue270": {
+            "image": "./assets/images/hue-icons/sunsethue270.png"
+          },
+          "sunsethue300": {
+            "image": "./assets/images/hue-icons/sunsethue300.png"
+          },
+          "sunsethue330": {
+            "image": "./assets/images/hue-icons/sunsethue330.png"
           }
         }
       ]

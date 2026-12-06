@@ -148,7 +148,7 @@ describe('launcher icons', () => {
   });
 
   it('are painted with the accent the app uses for that hue', () => {
-    const accents = hueIconAccents();
+    const accents = hueIconAccents('cyber', true);
     assert.equal(accents.length, 12);
     for (const { name, hue, accent } of accents) {
       assert.equal(iconNameForHue(hue), name);
