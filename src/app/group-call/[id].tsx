@@ -19,6 +19,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ControlButton } from '../../components/call/ControlButton';
+import { shareButtonLabel } from '../../utils/phoneShare';
 import { ParticipantTile } from '../../components/call/ParticipantTile';
 import { ShapedPressable } from '../../components/shapes/Shaped';
 import { useTheme } from '../../hooks/themeContext';
@@ -172,6 +173,11 @@ function GroupCallView({
         <Text style={[styles.status, { color: themeColors.subText }]} accessibilityLiveRegion="polite">
           {status}
         </Text>
+        {session.notice && (
+          <Text style={[styles.status, { color: themeColors.text, fontWeight: '600' }]} accessibilityLiveRegion="polite">
+            {session.notice}
+          </Text>
+        )}
       </View>
 
       <View style={styles.grid} onLayout={onGridLayout}>
@@ -192,7 +198,9 @@ function GroupCallView({
             <ParticipantTile
               name={`${currentUser?.username ?? 'You'} (You)`}
               stream={session.localStream}
-              mode={tileMode({ isVideoCall: isVideo, hasVideo: hasVideo(session.localStream), cameraOff: session.cameraOff })}
+              // While sharing the screen my own tile says so instead of showing the camera (which is not what the others see).
+              mode={session.sharing ? 'panel' : tileMode({ isVideoCall: isVideo, hasVideo: hasVideo(session.localStream), cameraOff: session.cameraOff })}
+              caption={session.sharing ? 'Sharing your screen' : ''}
               muted={session.muted}
               mirror={session.frontCamera}
               width={tileWidth}
@@ -237,6 +245,15 @@ function GroupCallView({
                 />
                 <ControlButton icon="camera-reverse" label="Switch camera" onPress={session.switchCamera} />
               </>
+            )}
+            {/* Sharing the phone's screen replaces the camera picture for everyone until stopped. */}
+            {isVideo && (session.canShare || session.sharing) && (
+              <ControlButton
+                icon="phone-portrait-outline"
+                label={shareButtonLabel(session.sharing)}
+                active={session.sharing}
+                onPress={session.sharing ? session.stopShare : session.startShare}
+              />
             )}
             <ShapedPressable
               group="buttons"
