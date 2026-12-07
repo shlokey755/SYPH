@@ -204,7 +204,8 @@ function DirectCallHost({ call }: { call: ActiveDirectCall }) {
       : session.call.callerName
     : '';
 
-  const type = call.outgoing?.type ?? session.call?.type ?? 'audio';
+  // A voice call switched to video is a video call from then on (the camera then follows the app, and a group call it moves into is video).
+  const type: CallType = session.isVideo ? 'video' : (call.outgoing?.type ?? session.call?.type ?? 'audio');
 
   // The caller hears the "tu-tu" while the other phone rings, and not once it is answered or given up.
   const waitingForAnswer = !!call.outgoing && phase === 'ringing';

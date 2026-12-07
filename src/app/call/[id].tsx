@@ -19,6 +19,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddPeopleSheet } from '../../components/call/AddPeopleSheet';
 import { ControlButton } from '../../components/call/ControlButton';
+import { VideoSwitchPrompt } from '../../components/call/VideoSwitchPrompt';
 import { Shaped, ShapedPressable } from '../../components/shapes/Shaped';
 import { useTheme } from '../../hooks/themeContext';
 import { useAuth } from '../../hooks/useAuth';
@@ -30,6 +31,8 @@ import { routeIcon, routeLabel } from '../../utils/audioRoute';
 import { callTiles, endReasonText, formatCallClock, muteIndicator } from '../../utils/call';
 import { ACTIVE_CALL_ID, CALL_ROUTE } from '../../utils/callBackground';
 import { Candidate, maxAddable, upgradeGroupName } from '../../utils/callUpgrade';
+import { shareButtonLabel, sharingLabel } from '../../utils/phoneShare';
+import { upgradeButtonLabel } from '../../utils/videoUpgrade';
 import { MAX_PARTICIPANTS } from '../../utils/groupCall';
 import type { OutgoingCall } from '../../hooks/useCallSession';
 
@@ -134,8 +137,9 @@ function DirectCallView({
     return () => clearTimeout(timer);
   }, [phase, onClose]);
 
-  const type: CallType = outgoing?.type ?? call?.type ?? 'audio';
-  const isVideo = type === 'video';
+  // The session knows the call's type as it is now: a voice call that was switched to video counts as video from then on.
+  const isVideo = session.isVideo;
+  const type: CallType = isVideo ? 'video' : 'audio';
   const otherName = outgoing
     ? outgoing.callee.username
     : call
@@ -202,9 +206,11 @@ function DirectCallView({
     <View style={[styles.container, { backgroundColor: themeColors.background }]}>
       {RTCView && remoteHasVideo && !ended && (
         <RTCView
+          key={`remote-${session.mediaKey}`}
           streamURL={session.remoteStream!.toURL()}
           style={StyleSheet.absoluteFill}
-          objectFit="cover"
+          // A shared screen is shown whole (cropping it would cut off the edges); a camera fills the screen.
+          objectFit={session.remoteSharing ? 'contain' : 'cover'}
           zOrder={0}
         />
       )}
@@ -249,6 +255,32 @@ function DirectCallView({
         >
           {status}
         </Text>
+        {session.notice && (
+          <Text
+            style={[styles.notice, { color: remoteHasVideo && !ended ? '#FFFFFF' : themeColors.text }]}
+            accessibilityLiveRegion="polite"
+          >
+            {session.notice}
+          </Text>
+        )}
+        {session.videoStage === 'asking' && (
+          <View style={styles.cameraOffRow}>
+            <Text style={[styles.cameraOffText, { color: remoteHasVideo ? '#FFFFFF' : themeColors.subText }]}>
+              Asking {otherName} to switch to video…
+            </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={session.cancelVideoRequest} hitSlop={10}>
+              <Text style={[styles.cancelText, { color: themeColors.accent }]}>Cancel</Text>
+            </Pressable>
+          </View>
+        )}
+        {session.videoStage === 'switching' && (
+          <Text style={[styles.cameraOffText, { color: remoteHasVideo ? '#FFFFFF' : themeColors.subText }]}>Switching to video…</Text>
+        )}
+        {session.remoteSharing && !ended && (
+          <Text style={[styles.sharingText, { color: remoteHasVideo ? '#FFFFFF' : themeColors.accent }]}>
+            {sharingLabel(false, otherName)}
+          </Text>
+        )}
         {remoteCameraOff && (
           <View style={styles.cameraOffRow}>
             <Ionicons name="videocam-off" size={16} color={themeColors.subText} />
@@ -280,9 +312,10 @@ function DirectCallView({
         onConfirm={addPeople}
       />
 
-      {RTCView && tiles.local === 'video' && (
+      {RTCView && tiles.local === 'video' && !session.sharing && (
         <View style={[styles.pip, { top: insets.top + 16, borderColor: themeColors.border }]}>
           <RTCView
+            key={`local-${session.mediaKey}`}
             streamURL={session.localStream!.toURL()}
             style={StyleSheet.absoluteFill}
             objectFit="cover"
@@ -308,6 +341,28 @@ function DirectCallView({
             {currentUser?.username ?? ''}
           </Text>
         </Shaped>
+      )}
+
+      {/* Sharing the screen: the small picture says so instead of showing the camera, which is not what the other person sees. */}
+      {session.sharing && !ended && (
+        <Shaped
+          group="cards"
+          style={[
+            styles.pip,
+            styles.pipOff,
+            { top: insets.top + 16, borderColor: themeColors.accent, backgroundColor: themeColors.cardBackground },
+          ]}
+          accessibilityLabel={sharingLabel(true)}
+        >
+          <Ionicons name="phone-portrait-outline" size={22} color={themeColors.accent} />
+          <Text style={[styles.pipName, { color: themeColors.text }]} numberOfLines={3}>
+            {sharingLabel(true)}
+          </Text>
+        </Shaped>
+      )}
+
+      {session.videoStage === 'incoming' && !ended && (
+        <VideoSwitchPrompt name={otherName} colors={themeColors} bottom={insets.bottom + 112} onAnswer={session.answerVideo} />
       )}
 
       {mute === 'corner' && (
@@ -355,6 +410,24 @@ function DirectCallView({
                 />
                 <ControlButton icon="camera-reverse" label="Switch camera" onPress={session.switchCamera} />
               </>
+            )}
+            {/* A voice call can become a video call: ask, and the other person decides. */}
+            {!isVideo && (session.canSwitchToVideo || session.videoStage === 'asking') && (
+              <ControlButton
+                icon="videocam"
+                label={upgradeButtonLabel(session.videoStage === 'asking')}
+                active={session.videoStage === 'asking'}
+                onPress={session.videoStage === 'asking' ? session.cancelVideoRequest : session.requestVideo}
+              />
+            )}
+            {/* Sharing the phone's screen replaces the camera picture until stopped. */}
+            {isVideo && (session.canShare || session.sharing) && (
+              <ControlButton
+                icon="phone-portrait-outline"
+                label={shareButtonLabel(session.sharing)}
+                active={session.sharing}
+                onPress={session.sharing ? session.stopShare : session.startShare}
+              />
             )}
             <ShapedPressable
               group="buttons"
@@ -430,7 +503,8 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 16,
   },
-  // Five buttons (mute, speaker, camera, switch camera, hang up) must fit a 360dp-wide screen: 5 x 56 + 4 x 10 = 320.
+  // Five buttons (mute, speaker, camera, switch camera, hang up) fit a 360dp-wide screen: 5 x 56 + 4 x 10 = 320. With the share
+  // button there are six, and the row wraps onto a second line (see `controls`).
   round: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   // The phone glyph points up-right; turned over it reads as "hang up".
   hangUpIcon: { transform: [{ rotate: '135deg' }] },
@@ -448,6 +522,9 @@ const styles = StyleSheet.create({
   addText: { fontSize: 14, fontWeight: '600' },
   cameraOffRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   cameraOffText: { fontSize: 14 },
+  cancelText: { fontSize: 14, fontWeight: '700' },
+  notice: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  sharingText: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
   pipOff: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 },
   pipName: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
 });

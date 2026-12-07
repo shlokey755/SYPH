@@ -146,11 +146,13 @@ export function subscribeRemoteCandidates(
 
 // ---------- Camera state ----------
 
-/** Tells the other side whether your camera is off and your microphone is muted. Each person writes only their own. */
+/** Tells the other side whether your camera is off, your microphone is muted and your screen is shared. Each person writes only their own. */
 export function publishMediaState(callId: string, uid: string, state: MediaState) {
   return setDoc(doc(db, 'calls', callId, 'media', uid), {
     cameraOff: state.cameraOff,
     muted: state.muted,
+    // Written only while sharing, so a build or rules from before screen sharing keep working for everything else.
+    ...(state.sharing ? { sharing: true } : {}),
     expireAt: expireAt(),
   });
 }
@@ -161,7 +163,7 @@ export function subscribeMediaState(callId: string, uid: string, onChange: (stat
     doc(db, 'calls', callId, 'media', uid),
     (snap) => {
       const data = snap.exists() ? snap.data() : null;
-      onChange({ cameraOff: data?.cameraOff === true, muted: data?.muted === true });
+      onChange({ cameraOff: data?.cameraOff === true, muted: data?.muted === true, sharing: data?.sharing === true });
     },
     (error) => console.warn('Media state listener error:', error.message)
   );

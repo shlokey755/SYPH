@@ -31,6 +31,7 @@
     "src/components/call/ParticipantTile.tsx",
     "src/components/call/ReturnToCallBubble.tsx",
     "src/components/call/ScreenShareUI.tsx",
+    "src/components/call/VideoSwitchPrompt.tsx",
     "src/components/chat/DateSeparator.tsx",
     "src/components/chat/ForwardPicker.tsx",
     "src/components/chat/GifPicker.tsx",

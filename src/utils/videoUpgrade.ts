@@ -117,7 +117,7 @@ export function nextUpgradeStep(
     return role === 'responder' && !progress.seen && isFreshUpgrade(request.createdAtMs, nowMs) ? { kind: 'ask' } : { kind: 'none' };
   }
   if (status === 'accepted') {
-    return role === 'requester' && !progress.offerSent ? { kind: 'send-offer' } : { kind: 'none' };
+    return role === 'requester' && progress.seen && !progress.offerSent ? { kind: 'send-offer' } : { kind: 'none' };
   }
   if (status === 'offered') {
     if (role === 'responder' && progress.accepted && !progress.handledOffer && request.offer?.type === 'offer') {
