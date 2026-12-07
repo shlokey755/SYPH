@@ -117,6 +117,12 @@ const DENIED_TEXT: Record<DenyReason, (name: string) => string> = {
   unavailable: (name) => `${name} is not sharing something that can be controlled`,
 };
 
+/** How often `hi` is repeated, and how many times, while the other side has not been heard from. */
+const HI_EVERY_MS = 1000;
+const HI_TRIES = 30;
+/** How long a sharer waits to hear that the screen is showing on the other side. */
+const SEEN_TIMEOUT_MS = 10000;
+
 export function createShareHub<S extends { id: string }>(deps: HubDeps<S>) {
   const {
     ASK_TIMEOUT_MS,
@@ -139,6 +145,12 @@ export function createShareHub<S extends { id: string }>(deps: HubDeps<S>) {
     link: ShareLink<S>;
     /** What `removeStream` needs for my screen on this connection, or null when it is not on it. */
     sent: unknown;
+    /** The other side has said that it has this feature too (see the `hi` message). */
+    ready: boolean;
+    /** The other side has said that my screen is showing there. */
+    seen: boolean;
+    hiTimer: ReturnType<typeof setTimeout> | null;
+    seenTimer: ReturnType<typeof setTimeout> | null;
   }
   const entries = new Map<string, Entry>();
   /** Stream id -> who announced it as their screen, before or after the stream itself arrives. */
@@ -168,7 +180,9 @@ export function createShareHub<S extends { id: string }>(deps: HubDeps<S>) {
   const listeners = new Set<() => void>();
   const cursorListeners = new Set<() => void>();
 
-  const anyOpen = () => [...entries.values()].some((e) => e.link.isOpen());
+  /** A connection that can carry a screen: the channel is open and the other side has said that it understands it. */
+  const isReady = (e: Entry) => e.ready && e.link.isOpen();
+  const anyOpen = () => [...entries.values()].some(isReady);
 
   const set = (patch: Partial<ShareState<S>>) => {
     // Support is asked again each time: this file is loaded in Node during the static export, where there is no browser to ask.
@@ -223,6 +237,7 @@ export function createShareHub<S extends { id: string }>(deps: HubDeps<S>) {
 
   const showRemote = (peer: string, stream: S, controllable: boolean) => {
     set({ remote: { peer, name: nameOf(peer), stream, controllable } });
+    sendTo(peer, { t: 'seen', id: stream.id });
   };
 
   const dropRemoteFrom = (peer: string) => {
@@ -236,10 +251,20 @@ export function createShareHub<S extends { id: string }>(deps: HubDeps<S>) {
 
   const attach = (peer: string) => {
     const entry = entries.get(peer);
-    if (!entry || !local || entry.sent !== null || !entry.link.isOpen()) return;
+    if (!entry || !local || entry.sent !== null || !isReady(entry)) return;
     // The announcement goes first: the track arrives after the negotiation that follows it, never before.
     entry.link.send({ t: 'share', on: true, id: local.stream.id, controllable: local.controllable });
     entry.sent = entry.link.addStream(local.stream);
+    // The other side confirms when the picture is showing. If it never does, the sharer is told, not left guessing.
+    entry.seen = false;
+    if (entry.seenTimer) clearTimeout(entry.seenTimer);
+    entry.seenTimer = setTimeout(() => {
+      entry.seenTimer = null;
+      if (entry.sent !== null && !entry.seen) {
+        tell(`${entry.name} has not received your screen. Ask them to reload SYPH (an older version may be open), then share again.`);
+      }
+    }, SEEN_TIMEOUT_MS);
+    (entry.seenTimer as { unref?: () => void }).unref?.();
   };
 
   const detach = (peer: string) => {
@@ -248,17 +273,45 @@ export function createShareHub<S extends { id: string }>(deps: HubDeps<S>) {
     entry.link.send({ t: 'share', on: false, id: local.stream.id });
     entry.link.removeStream(entry.sent);
     entry.sent = null;
+    entry.seen = false;
+    if (entry.seenTimer) clearTimeout(entry.seenTimer);
+    entry.seenTimer = null;
   };
 
   // ---------- links ----------
 
   const addLink = (peer: string, name: string, link: ShareLink<S>) => {
-    entries.set(peer, { name, link, sent: null });
+    entries.set(peer, { name, link, sent: null, ready: false, seen: false, hiTimer: null, seenTimer: null });
+    set({});
+  };
+
+  /** Says hello until the other side has been heard from (a message sent before their end of the channel exists is lost). */
+  const sayHi = (peer: string, tries = 0) => {
+    const entry = entries.get(peer);
+    if (!entry || entry.ready || !entry.link.isOpen()) return;
+    entry.link.send({ t: 'hi' });
+    if (tries >= HI_TRIES) return;
+    entry.hiTimer = setTimeout(() => {
+      entry.hiTimer = null;
+      sayHi(peer, tries + 1);
+    }, HI_EVERY_MS);
+    (entry.hiTimer as { unref?: () => void }).unref?.();
+  };
+
+  /** The other side is heard from: it has the feature. Any message from it proves that, not only `hi`. */
+  const markReady = (peer: string, reply: boolean) => {
+    const entry = entries.get(peer);
+    if (!entry || entry.ready) return;
+    entry.ready = true;
+    if (entry.hiTimer) clearTimeout(entry.hiTimer);
+    entry.hiTimer = null;
+    if (reply) entry.link.send({ t: 'hi' }); // they may not have heard ours yet
+    attach(peer);
     set({});
   };
 
   const linkOpened = (peer: string) => {
-    attach(peer);
+    sayHi(peer);
     set({});
   };
 
@@ -270,6 +323,8 @@ export function createShareHub<S extends { id: string }>(deps: HubDeps<S>) {
     const wasWith = controlPeer(state.control) === peer;
     dropRemoteFrom(peer);
     if (wasWith) setControl(NO_CONTROL);
+    if (entry.hiTimer) clearTimeout(entry.hiTimer);
+    if (entry.seenTimer) clearTimeout(entry.seenTimer);
     entries.delete(peer);
     set({});
     // Nobody left to share with: stop, so the browser's "sharing" bar does not outlive the call.
@@ -280,7 +335,19 @@ export function createShareHub<S extends { id: string }>(deps: HubDeps<S>) {
 
   const handleMessage = (peer: string, message: ShareMessage) => {
     if (!entries.has(peer)) return;
+    markReady(peer, message.t === 'hi');
     switch (message.t) {
+      case 'hi':
+        return;
+      case 'seen': {
+        const entry = entries.get(peer);
+        if (entry && local && message.id === local.stream.id) {
+          entry.seen = true;
+          if (entry.seenTimer) clearTimeout(entry.seenTimer);
+          entry.seenTimer = null;
+        }
+        return;
+      }
       case 'share': {
         if (message.on) {
           announced.set(message.id, { peer, controllable: message.controllable });
@@ -394,8 +461,10 @@ export function createShareHub<S extends { id: string }>(deps: HubDeps<S>) {
       });
       set({ sharing: true, controllable: picked.controllable, localStream: picked.stream });
       for (const peer of entries.keys()) attach(peer);
-    } catch {
-      tell('Screen sharing was cancelled or is blocked in this browser');
+    } catch (error) {
+      // Said by name, since a cancelled picker and a blocked one are different things to fix.
+      const why = (error as { name?: string } | null)?.name;
+      tell(why === 'NotAllowedError' ? 'Screen sharing was cancelled, or this browser or page is not allowed to share' : `Screen sharing did not start${why ? ` (${why})` : ''}`);
     } finally {
       starting = false;
     }

@@ -49,6 +49,14 @@ export type DenyReason = 'declined' | 'busy' | 'unavailable';
 export type PointerKind = 'move' | 'click' | 'wheel';
 
 export type ShareMessage =
+  /**
+   * "This SYPH can share screens." Both sides say it when the channel opens. A negotiated channel reports itself open as soon as the
+   * connection is up, even when the other person's page has none of this code (an older version, a stale cached copy), so the
+   * channel being open proves nothing: the share button waits for this.
+   */
+  | { t: 'hi' }
+  /** "Your screen with this id is now showing here." Without it the sharer is told that it did not arrive. */
+  | { t: 'seen'; id: string }
   /** Renegotiation of the call connection while it is running (a screen track added or removed). */
   | { t: 'sdp'; d: SdpDescription }
   /** "I am sharing the stream with this id" (`controllable`: it is this SYPH tab, so control can be allowed). */
@@ -101,6 +109,10 @@ export function parseShareMessage(raw: unknown): ShareMessage | null {
       if (value.on === false) return { t: 'share', on: false, id: value.id };
       return null;
     }
+    case 'hi':
+      return { t: 'hi' };
+    case 'seen':
+      return typeof value.id === 'string' && value.id.length > 0 && value.id.length <= 128 ? { t: 'seen', id: value.id } : null;
     case 'ask':
       return { t: 'ask' };
     case 'allow':
