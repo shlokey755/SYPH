@@ -277,14 +277,45 @@ export function deleteMessageForMe(conversationId: string, messageId: string, ui
   });
 }
 
-/** "Delete for everyone": sender only (enforced by security rules). */
-export function deleteMessageForEveryone(conversationId: string, messageId: string) {
-  return updateDoc(doc(db, 'conversations', conversationId, 'messages', messageId), {
+/**
+ * "Delete for everyone": sender only (enforced by security rules). A pinned message is unpinned in the same write, so the
+ * pinned strip never shows a message that is gone (`wasPinned` tells it there is a pin to remove).
+ */
+export function deleteMessageForEveryone(conversationId: string, messageId: string, wasPinned = false) {
+  const messageRef = doc(db, 'conversations', conversationId, 'messages', messageId);
+  const removal = {
     deletedForEveryone: true,
     text: '',
     media: deleteField(),
     location: deleteField(),
+  };
+  if (!wasPinned) return updateDoc(messageRef, removal);
+  const batch = writeBatch(db);
+  batch.update(messageRef, removal);
+  batch.update(doc(db, 'conversations', conversationId), { pinned: arrayRemove(messageId) });
+  return batch.commit();
+}
+
+// ---------- Reactions and pins ----------
+
+/**
+ * Sets, changes or removes (`null`) the signed-in person's emoji reaction on a message. It writes only their own entry of
+ * `reactions`, which is all the rules allow a member to touch.
+ */
+export function setReaction(conversationId: string, messageId: string, uid: string, emoji: string | null) {
+  return updateDoc(doc(db, 'conversations', conversationId, 'messages', messageId), {
+    [`reactions.${uid}`]: emoji ?? deleteField(),
   });
+}
+
+/** Pins a message for everyone in the chat. The rules refuse a fourth pin (utils/pins.ts MAX_PINS). */
+export function pinMessage(conversationId: string, messageId: string) {
+  return updateDoc(doc(db, 'conversations', conversationId), { pinned: arrayUnion(messageId) });
+}
+
+/** Removes a pin for everyone in the chat. */
+export function unpinMessage(conversationId: string, messageId: string) {
+  return updateDoc(doc(db, 'conversations', conversationId), { pinned: arrayRemove(messageId) });
 }
 
 // ---------- Delivery / read receipts (FR-07) ----------

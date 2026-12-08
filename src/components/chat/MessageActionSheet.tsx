@@ -5,10 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeColors } from '../../hooks/themeContext';
 import { Message } from '../../types';
 import { isLegacyMediaType } from '../../utils/messageType';
+import { canPinMessage } from '../../utils/pins';
 import { Shaped } from '../shapes/Shaped';
 import { useModalAnimation } from '../../hooks/useMotion';
+import { ReactionPanel } from './ReactionPanel';
 
-export type MessageAction = 'reply' | 'copy' | 'forward' | 'deleteForMe' | 'deleteForEveryone';
+export type MessageAction = 'reply' | 'copy' | 'forward' | 'pin' | 'unpin' | 'deleteForMe' | 'deleteForEveryone';
 
 interface Props {
   message: Message | null;
@@ -16,9 +18,15 @@ interface Props {
   colors: ThemeColors;
   onSelect: (action: MessageAction, message: Message) => void;
   onClose: () => void;
+  /** This message is one of the chat's pinned messages: the menu offers Unpin instead of Pin. */
+  pinned?: boolean;
+  /** The emoji the signed-in person has on this message now (highlighted in the reaction panel). */
+  myReaction?: string;
+  /** An emoji was tapped in the reaction panel. Leave this out and the panel is not shown. */
+  onReact?: (emoji: string, message: Message) => void;
 }
 
-export function MessageActionSheet({ message, isMine, colors, onSelect, onClose }: Props) {
+export function MessageActionSheet({ message, isMine, colors, onSelect, onClose, pinned = false, myReaction, onReact }: Props) {
   const modalAnimation = useModalAnimation('fade'); // how this pop-up opens: its usual way, or the animation style chosen in the Me tab
   const insets = useSafeAreaInsets();
   if (!message) return null;
@@ -33,6 +41,12 @@ export function MessageActionSheet({ message, isMine, colors, onSelect, onClose 
     ...(isLegacyMediaType(message.type) || message.type === 'location'
       ? []
       : [{ id: 'forward' as const, label: 'Forward', icon: 'arrow-redo' as const }]),
+    // Text (with its links), GIFs and locations can be pinned, up to three per chat (utils/pins.ts).
+    ...(pinned
+      ? [{ id: 'unpin' as const, label: 'Unpin', icon: 'pin' as const }]
+      : canPinMessage(message)
+        ? [{ id: 'pin' as const, label: 'Pin', icon: 'pin-outline' as const }]
+        : []),
     { id: 'deleteForMe', label: 'Delete for me', icon: 'trash-outline', danger: true },
     ...(isMine
       ? [{ id: 'deleteForEveryone' as const, label: 'Delete for everyone', icon: 'trash' as const, danger: true }]
@@ -42,6 +56,7 @@ export function MessageActionSheet({ message, isMine, colors, onSelect, onClose 
   return (
     <Modal visible transparent animationType={modalAnimation} onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.backdrop} onPress={onClose}>
+        {onReact && <ReactionPanel current={myReaction} colors={colors} onPick={(emoji) => onReact(emoji, message)} />}
         <Shaped
           group="cards"
           style={[

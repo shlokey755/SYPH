@@ -18,6 +18,7 @@ import { auth } from '../firebaseConfig';
 import { ThemeProvider } from '../hooks/themeContext';
 import { ToastProvider } from '../hooks/toastNotifications';
 import { AuthProvider, useAuth } from '../hooks/useAuth';
+import { useSignedOutRedirect } from '../hooks/useSignedOutRedirect';
 import { ConversationsProvider } from '../hooks/useConversations';
 import { IncomingCallsProvider } from '../hooks/useIncomingCalls';
 import { useSplashGate } from '../hooks/useSplashGate';
@@ -83,6 +84,7 @@ function WebStack({ children }: { children: React.ReactNode }) {
 function RootNav() {
   const { isLoading, firebaseUser } = useAuth();
   useSplashGate(!isLoading);
+  useSignedOutRedirect(firebaseUser?.uid, isLoading); // logging out (or losing the account) always lands on the login page
 
   // A live location share that was running when SYPH closed continues, or is ended if its time ran out.
   const uid = firebaseUser?.uid;

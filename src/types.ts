@@ -67,6 +67,8 @@ export interface Message {
   senderUsername: string;
   replyTo?: ReplyPreview;
   forwarded?: boolean;
+  /** Emoji reactions: one per person, uid -> emoji (utils/reactions.ts). Absent when nobody reacted. */
+  reactions?: Record<string, string>;
   /** uids that deleted the message "for me". */
   deletedFor: string[];
   /** Sender removed the message for everyone. */
@@ -142,6 +144,8 @@ export interface Conversation {
   unread?: Record<string, number>;
   /** Latest rename / removal / leave in a group. */
   groupActivity?: GroupActivity;
+  /** Ids of the pinned messages, oldest pin first, at most 3 (utils/pins.ts). */
+  pinned?: string[];
   /** Present while a group call is in progress (groups only). */
   activeCall?: ActiveGroupCall;
   createdAt: FirestoreTime;

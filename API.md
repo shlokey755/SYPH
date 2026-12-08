@@ -811,18 +811,20 @@ Me tab > **Accent colour**: a ring of hues. Drag around it, or tap it; lifting t
 | What takes the colour | The accent: buttons, your message bubbles, the active tab, links, switches, the chat shortcuts' icon colour and the call bubble. The text on top of it turns black or white, whichever reads better. Backgrounds and normal text stay the theme's own |
 | Dark and light themes | The same hue is made brighter on a dark theme and deeper on a light one, so it stays readable. The ring shows the colours you will really get. Tests check every hue: at least 5:1 contrast on black and 7:1 on white (`utils/accentColor.ts`) |
 | Going back | **Use the theme's own colour** under the wheel, or tap any theme above it (a theme means that theme as designed, so it drops the hue) |
-| The launcher icon | **12 icons**, one every 30 degrees (`assets/images/hue-icons/hue000.png` to `hue330.png`), the SYPH logo painted with the same accent as the app. The wheel's hue picks the closest one. Android swaps the icon **when you leave the app**, the same way the six theme icons already change. With no hue, the theme's own icon is used as before |
+| The launcher icon | **12 icons for each of the 6 themes** (72), one every 30 degrees (`assets/images/hue-icons/`: `hue000.png` to `hue330.png` for Cyber, `monochromehue000.png`, `candyhue000.png`, `oceanhue000.png`... for the others), the SYPH logo painted with the same accent as the app *on that theme* (a hue is brighter on a dark theme and deeper on a light one, so Monochrome and Candy get their own reds, greens and blues) and on that theme's own icon background. The wheel's hue picks the closest one of the theme that is on. Android swaps the icon **when you leave the app**, the same way the six theme icons already change. With no hue, the theme's own icon is used as before |
 | Saved | On the phone (`syph.accentHue`) and on your profile (`users/{uid}.accentHue`, `null` for none), so a new phone or a reinstall gets it back. Applied once at sign-in, like the theme. The phone's copy of the profile is now updated with every theme or colour change, so the next start does not put the previous choice back |
 | Where | Phone only. The browser keeps its parchment colours and has no wheel |
 
 | # | What you need to do | How | Cost |
 |---|---------------------|-----|------|
-| 1 | Build a new APK | `eas build --profile preview --platform android`. The 12 icons are new Android launcher aliases, so an `eas update` cannot add them. The version stays 7.5.5 | Free tier |
+| 1 | Build a new APK | `eas build --profile preview --platform android`. The icons are new Android launcher aliases, so an `eas update` cannot add them (the 60 icons for Monochrome, Candy, Ocean, Forest and Sunset are new since the first 12 of Cyber). The version stays 7.5.5 | Free tier |
 | 2 | Nothing else | No key, no rules change (you may already write your own profile), no billing | Free |
 
 Install the APK on a phone **before** sending it the update. If an update with the wheel reaches a phone that still has the older APK, the wheel recolours the app but the icon stays the default one (Android has no icon of that name). The phone asks Android which icon is really set each time SYPH starts, so it fixes itself after the new APK is installed.
 
-**To change the colours or the logo:** edit `accentForHue` in `src/utils/accentColor.ts` or replace `assets/images/Cyber.png`, then run `python3 scripts/make-hue-icons.py` (needs Python with Pillow and numpy, and Node 22.18 or newer) and commit the 12 new pictures.
+**To change the colours or the logo:** edit `accentForHue` in `src/utils/accentColor.ts` or replace `assets/images/Cyber.png`, or a theme's own icon (`assets/images/Ocean.png`...), then run `python3 scripts/make-hue-icons.py` (needs Python with Pillow and numpy, and Node 22.18 or newer) and commit the new pictures. A new theme needs its icon, a line in `THEME_IS_DARK` (`utils/appIcon.ts`) and its 12 entries in `app.json`; the tests say which is missing.
+
+**Dec 5, wheel icons for every theme:** before, the 12 wheel icons were Cyber's (bright accents on black) whatever theme was on, so on Monochrome the app turned a deep red while the icon turned bright red on black. Now Monochrome, Candy, Ocean, Forest and Sunset each have their own 12. Cyber's 12 are unchanged. Checked: the generator rerun leaves Cyber's pictures pixel for pixel the same; the new ones were looked at as a sheet; the tests check names, `app.json`, the colours and that `THEME_IS_DARK` matches each theme's own `isDark`. **Needs a new APK, not run on a phone.** The Android prebuild was not run (no packages in this session).
 
 **Checked:** type-check, 621 unit tests (hue to colour for all 360 hues, contrast, hue to icon, wheel geometry, profile copy, `app.json` and the icon list agree), the Android bundle, and the Android prebuild, which writes all 18 icon aliases and 12 new icon pictures. The wheel was drawn and driven with a mouse in a browser (turning, dragging, tapping the middle). **Not run on a phone.**
 
@@ -1112,6 +1114,65 @@ How it works: each call connection gets a negotiated data channel (id 1). Offers
 **What control is, and is not.** It acts inside the sharer's SYPH tab only: the controller's pointer is drawn there and their clicks and scrolling are carried out on the page. It is offered only when the sharer picked *this tab* in the browser's picker (Chrome and Edge can tell; elsewhere the screen is view-only). The controller can click a field on the shared page and type in it (characters, Enter, Backspace, Delete, arrows, Home, End, Tab; Enter or Space presses a focused button). Shortcuts (Ctrl, Alt, Meta) are never sent, password fields are never typed into, and the sharer's bar cannot be reached remotely. A web page cannot control other windows or apps.
 
 **Checked:** 58 new unit tests; both call hooks' existing tests; and a real two-peer run in Chromium on the compiled share modules (channel opens, screen frames arrive, request/allow/click/scroll/release, both people sharing, stop clears). **Not yet run:** the React screens in a browser, a real picker, a group call with three people.
+
+### 1.28 Pinned messages and reactions (phone only; JavaScript only, no new APK; publish `firestore.rules`)
+
+Two additions to the chat, both from holding a message. They ship with `eas update`; the only thing to do is **publish `firestore.rules`** (Firebase Console → Firestore → Rules). Until you do, pinning and reacting end in a "permission denied" toast and nothing else changes.
+
+**Pinning (up to 3 per chat, shared by everyone in it)**
+
+| What | How it works |
+|------|--------------|
+| Pin | Hold a message, tap **Pin**. Text (links included), GIFs and locations can be pinned. Old photos, voice notes, videos, documents and stickers cannot (their file is gone), and neither can a message deleted for everyone |
+| The limit | Three. A fourth shows "You can pin up to 3 messages. Unpin one first." The rules refuse a list of more than three too, so two people pinning at the same moment can never leave four |
+| Who | Anyone in the chat can pin or unpin, and everyone sees the same pins, oldest pin first |
+| The strip | A bar under the header: a pin icon, "Pinned message" (or "Pinned message 2 of 3"), and the message in one line (a link shows a link icon, a GIF or location its name). Tap it to jump to that message and move on to the next pin. With several pins, the arrow opens all of them, each with its own jump and a cross to unpin; with one, the cross is on the strip |
+| In the chat | A small pin mark sits beside the time on a pinned bubble. Hold it and the menu says **Unpin** |
+| Far back | A pinned message further back than what is loaded is read on its own (one listener per pin, so three at most), and jumping to it loads older messages a page at a time (up to 12 pages) until it is there. The list scroll also retries once when the row has not been drawn yet, which makes reply quotes jump further too |
+| Deleting | Deleting a pinned message for everyone removes the pin in the same write. Deleting it only for yourself hides it from your strip and leaves it pinned for the others |
+
+**Reactions**
+
+| What | How it works |
+|------|--------------|
+| The panel | Hold a message: a row of six emoji (👍 ❤️ 😂 😮 😢 🙏) appears above the menu, with a **+** that opens 38 in all. Tap one and the menu closes |
+| One per person | Your reaction is highlighted in the panel. Pick a different one to change it; pick the same one again to remove it |
+| Under the bubble | One chip per emoji with a count when more than one person used it, most used first (ties in panel order). Your own chip is outlined in the accent. Tap a chip to react the same, or to take yours back. Hold a chip to see who reacted. A deleted message shows none |
+| Offline | Not awaited, like a message: the write is queued and goes when the phone is back online |
+
+**Data and rules** (all in `firestore.rules`, with cases added to `tests/firestore-rules/test.js`, which has not been run: it needs the emulator)
+
+| Where | Field | Rule |
+|-------|-------|------|
+| `conversations/{id}` | `pinned[]` | A list of message ids, at most 3. Any member may change it. The rest of the update rule is unchanged. `pinned[]`: up to 3 pinned message ids, oldest first, any member may change it (1.28) |
+| `conversations/{id}/messages/{id}` | `reactions{uid: emoji}` | A member may change only their own key: a string of 1 to 16 characters, or remove it (`deleteField`). The same write may touch nothing else, and nobody can touch another person's entry. `reactions{uid: emoji}`: one emoji per member, each member writes only their own key (1.28) |
+
+The rules cannot look inside a list, so they do not check that a pinned id is a real message. The app only ever pins ids of messages it shows, and the strip skips an id that is not found.
+
+**Animations (v4.0).** The reaction panel lives inside the hold menu and the strip is plain views, so neither adds a pop-up: the menu keeps its single `useModalAnimation('fade')`, and the Me tab's animation style (or the phone's remove-animations setting) applies to it as before.
+
+**What to try on a phone** (never run on a device)
+
+| Do | Expect |
+|----|--------|
+| Hold a text message | A row of six emoji above the menu, and Pin in the menu |
+| Tap 👍 | The menu closes and a 👍 chip sits under the bubble, on both phones |
+| Hold the same message, tap 👍 | The chip goes; tap ❤️ instead and the chip changes |
+| Both phones react with 👍 | The chip shows 2; holding it lists who |
+| Hold a message, tap **+** | Thirty-eight emoji in a grid; tapping one reacts |
+| Pin a message | The strip appears under the header on both phones; the bubble has a pin mark |
+| Pin two more, then try a fourth | The fourth is refused with the toast |
+| Tap the strip | The chat scrolls to the pinned message and the strip moves to the next pin |
+| Tap the arrow, then a row | The list closes and the chat scrolls to that message |
+| Unpin from the cross, or from the hold menu | The pin disappears on both phones |
+| Delete a pinned message for everyone | It leaves the strip |
+| Pin a message from a long time ago | It shows in the strip; tapping it loads back to it |
+| Turn on airplane mode, react, turn it off | The reaction appears for the other person when you are back online |
+| Use the browser version | No panel, no pins, no chips (it ignores them); everything else unchanged |
+
+**Checked:** both type-checks, the whole unit suite, the Android bundle, and the real hold menu, bubble and strip rendered headless (12 checks: the panel, the highlight, the full list, Pin and Unpin, the chips and their counts, holding a chip, the pin mark, cycling through the strip, the open list, unpinning, keeping inside the list as pins go). **Not run on a phone**, and the rules cases were not run (no emulator).
+
+Files: rules in `utils/pins.ts` (22 tests) and `utils/reactions.ts` (18 tests); wiring checks in `tests/unit/pinsReactionsWiring.test.ts`; writes in `services/chatService.ts` (`setReaction`, `pinMessage`, `unpinMessage`, `deleteMessageForEveryone`); `hooks/usePinnedMessages.ts`; UI `components/chat/PinnedBar.tsx`, `ReactionPanel.tsx`, `MessageActionSheet.tsx`, `MessageBubble.tsx`; screen `app/chat/[id].tsx`.
 
 ## 2. Data model (Firestore)
 

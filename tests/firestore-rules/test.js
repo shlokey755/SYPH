@@ -153,6 +153,36 @@ const no = (n, p) => check(n, p, false);
   await no('the other member cannot change a pin', msgDoc(bob, 'pin1').update({ location: FV.delete() }));
   await ok('the sender deletes a pin for everyone (position removed)', msgDoc(alice, 'pin1').update({ deletedForEveryone: true, text: '', media: FV.delete(), location: FV.delete() }));
 
+  console.log('\nReactions');
+  await msgDoc(alice, 'react1').set(txtMsg);
+  await ok('a member reacts with an emoji', msgDoc(bob, 'react1').update({ 'reactions.bob': '👍' }));
+  await ok('the sender reacts to their own message too', msgDoc(alice, 'react1').update({ 'reactions.alice': '😂' }));
+  await ok('a member changes their reaction', msgDoc(bob, 'react1').update({ 'reactions.bob': '❤️' }));
+  await no('cannot react as someone else', msgDoc(bob, 'react1').update({ 'reactions.alice': '👍' }));
+  await no('cannot remove someone else\'s reaction', msgDoc(bob, 'react1').update({ 'reactions.alice': FV.delete() }));
+  await no('cannot rewrite the whole map with another person\'s entry changed', msgDoc(bob, 'react1').update({ reactions: { alice: '🔥', bob: '❤️' } }));
+  await no('an outsider cannot react', msgDoc(carol, 'react1').update({ 'reactions.carol': '👍' }));
+  await no('a reaction must be a string', msgDoc(bob, 'react1').update({ 'reactions.bob': 5 }));
+  await no('a reaction cannot be empty', msgDoc(bob, 'react1').update({ 'reactions.bob': '' }));
+  await no('a reaction cannot be longer than 16 characters', msgDoc(bob, 'react1').update({ 'reactions.bob': 'a'.repeat(17) }));
+  await no('a reaction cannot ride along with another change', msgDoc(bob, 'react1').update({ 'reactions.bob': '👍', text: 'edited' }));
+  await ok('a member removes their own reaction', msgDoc(bob, 'react1').update({ 'reactions.bob': FV.delete() }));
+  await ok('the sender can still delete the message for everyone', msgDoc(alice, 'react1').update({ deletedForEveryone: true, text: '', media: FV.delete(), location: FV.delete() }));
+
+  console.log('\nPinned messages');
+  const conv = (db) => db.doc('conversations/alice_bob');
+  await ok('a member pins a message', conv(alice).update({ pinned: FV.arrayUnion('p1') }));
+  await ok('the other member pins a second', conv(bob).update({ pinned: FV.arrayUnion('p2') }));
+  await ok('a third pin fits', conv(alice).update({ pinned: FV.arrayUnion('p3') }));
+  await no('a fourth pin is refused', conv(bob).update({ pinned: FV.arrayUnion('p4') }));
+  await no('four cannot be written at once either', conv(alice).update({ pinned: ['p1', 'p2', 'p3', 'p4'] }));
+  await no('the list must be a list', conv(alice).update({ pinned: 'p1' }));
+  await no('an outsider cannot pin', conv(carol).update({ pinned: FV.arrayUnion('p5') }));
+  await ok('a member unpins one', conv(bob).update({ pinned: FV.arrayRemove('p2') }));
+  await ok('and a new pin fits again', conv(bob).update({ pinned: FV.arrayUnion('p4') }));
+  await ok('pinning does not disturb the other fields', conv(alice).update({ pinned: FV.arrayRemove('p1'), 'readState.alice': { deliveredAt: firebase.firestore.Timestamp.now() } }));
+  await ok('everything can be unpinned', conv(alice).update({ pinned: FV.delete() }));
+
   console.log('\nApp config (Update button)');
   await ok('signed-in users can read the app config', carol.doc('appConfig/latest').get());
   await no('anonymous cannot read the app config', anon.doc('appConfig/latest').get());

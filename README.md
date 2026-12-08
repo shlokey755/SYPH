@@ -24,7 +24,7 @@
 
 | | What you get |
 |---|---|
-| **Chat** | One-to-one and group chats in real time. Reply (or swipe a message to the right), forward, copy, and delete for me or for everyone. Messages are grouped by day, with a typing indicator and in-chat search. A message of only emoji plays as an animated emoji. Long-press a chat in the list to delete it from your list; a new message brings it back. |
+| **Chat** | One-to-one and group chats in real time. Reply (or swipe a message to the right), forward, copy, and delete for me or for everyone. Hold a message to react with an emoji and to pin it (up to three pins per chat, shown in a strip under the header). Messages are grouped by day, with a typing indicator and in-chat search. A message of only emoji plays as an animated emoji. Long-press a chat in the list to delete it from your list; a new message brings it back. |
 | **People and groups** | The Add tab finds people by the start of their username. Start a one-to-one chat, or pick two or more people (and an optional name) for a group. A group's details list its members, and anyone can leave; the creator can also rename it and add or remove people. |
 | **Links** | Web links in messages are underlined and tappable. A YouTube video or Short plays in an in-app pop-up; any other link opens in the browser or the app that handles it. |
 | **Link previews** | YouTube and Shorts links also get a card (thumbnail, title, channel) that plays in the same pop-up. A removed video shows "Video unavailable". Free, no key. |
@@ -39,7 +39,7 @@
 | **Shapes** | Sharp squares by default. In the Me tab, Silhouettes gives avatars, bubbles, buttons, fields, cards and badges each an outline (square, circle, hexagon, pentagon or custom), and Edges & angles sets a custom shape's sides (3 to 12), corner softness and tilt, with a Back to sharp squares button. Saved to your profile. Phone only. |
 | **Tabs** | Swipe left or right anywhere on Chat, Me or Add to go to the next or previous tab (no wrap-around); the tab bar still works. Phone only. |
 | **Animations** | Eight animation styles in the Me tab (Standard, Fade, Slide, Slide up, Rise, Push, Zoom, Flip), or Off to remove them all, for opening chats and profiles, switching tabs, pop-ups, text boxes, new people and messages. Your phone's remove-animations setting always wins. |
-| **App icon** | The launcher icon follows your theme, or your colour wheel pick (6 theme icons and 12 colour icons). Long-press it for your three latest chats (Android). |
+| **App icon** | The launcher icon follows your theme, or your colour wheel pick (6 theme icons, and 12 colour icons for each theme). Long-press it for your three latest chats (Android). |
 | **Updates** | An Update button in the Me tab: it turns active when a new update arrives, downloads it inside the app, or opens the new APK. |
 | **Offline** | An offline banner, and messages you send are queued until you are back online. |
 | **Sign-in** | Username or email, password reset, optional display name, and three intro slides the first time. |
