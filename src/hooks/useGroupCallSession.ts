@@ -11,7 +11,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { MediaStream } from 'react-native-webrtc';
+import type { MediaStream, MediaStreamTrack } from 'react-native-webrtc';
 import {
   chooseCallRoute,
   ensureBluetoothAccess,
@@ -33,11 +33,13 @@ import {
   writePeer,
 } from '../services/groupCallService';
 import { notifyGroupCall } from '../services/pushSender';
+import { captureScreen, isScreenCaptureAvailable, ScreenCapture } from '../services/screenCapture';
 import { attachShareLink, isShareStream } from '../services/screenShare';
 import { getIceServers, getWebRTC, PeerEvents } from '../services/webrtc';
 import { CallType } from '../types';
 import { AudioRoute, nextRoute, RouteState } from '../utils/audioRoute';
 import { defaultSpeakerOn } from '../utils/call';
+import { canShareScreen, shareFailureText } from '../utils/phoneShare';
 import { canJoin, createPresenceTracker, GroupEndReason, PEER_BEAT_MS, POINTER_BEAT_MS } from '../utils/groupCall';
 import { createMesh, MeshPeerInfo, PeerConnectionLike } from '../utils/groupMesh';
 
@@ -67,6 +69,15 @@ interface Params {
 /** How long to wait for the server when starting a call before giving up (offline, bad network). */
 const START_TIMEOUT_MS = 12_000;
 
+/** How long a notice ("Screen sharing was not allowed") stays on screen. */
+const NOTICE_MS = 4_000;
+
+/** The sender type, as react-native-webrtc hands it out (its typings do not export a name for it). */
+type Sender = {
+  track: MediaStreamTrack | null;
+  replaceTrack(track: MediaStreamTrack | null): Promise<void>;
+};
+
 const warn = (what: string) => (error: unknown) =>
   console.warn(`Group call: ${what}:`, error instanceof Error ? error.message : error);
 
@@ -83,6 +94,8 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
   const [frontCamera, setFrontCamera] = useState(true);
   const [audioRoute, setAudioRoute] = useState<AudioRoute>('earpiece');
   const [seconds, setSeconds] = useState(0);
+  const [sharing, setSharing] = useState(false);
+  const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
 
   const controlsRef = useRef<{
     hangUp: () => void;
@@ -90,6 +103,8 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
     toggleCamera: () => void;
     switchCamera: () => void;
     toggleSpeaker: () => void;
+    startShare: () => void;
+    stopShare: () => void;
   } | null>(null);
 
   // The conversation object changes on every snapshot; only its id decides whether the call restarts.
@@ -121,6 +136,13 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
     const tracker = createPresenceTracker();
     const meshInfo = new Map<string, MeshPeerInfo<MediaStream>>();
     let mesh: ReturnType<typeof createMesh<MediaStream>> | null = null;
+
+    // Sharing the screen (phone, video calls): the screen is sent in place of the camera picture to everyone, with replaceTrack.
+    const connections = new Set<{ getSenders(): unknown[] }>(); // every live peer connection, so a share can be put on each
+    let capture: ScreenCapture | null = null;
+    let shareBusy = false;
+    let sharingNow = false;
+    let noticeCounter = 0;
 
     const WebRTC = getWebRTC();
 
@@ -175,6 +197,9 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
       }
       stream?.getTracks().forEach((t) => t.stop());
       stream = null;
+      capture?.release();
+      capture = null;
+      connections.clear();
     };
 
     /** Tells the group I left, and closes the call for everyone if I was the last one. */
@@ -193,6 +218,7 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
       finished = true;
       teardown();
       setLocalStream(null);
+      setSharing(false);
       setParticipants([]);
       setEndReason(reason);
       setPhase('ended');
@@ -207,7 +233,9 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
 
     const makePeer = (uid: string): PeerConnectionLike<MediaStream> => {
       const pc = new WebRTC.RTCPeerConnection({ iceServers: getIceServers() });
-      stream?.getTracks().forEach((track) => pc.addTrack(track, stream!));
+      // Someone who joins while I am sharing gets the screen, not the camera.
+      stream?.getTracks().forEach((track) => pc.addTrack(capture && track.kind === 'video' ? capture.track : track, stream!));
+      connections.add(pc);
       // Web only (a phone gets a function that does nothing): a data channel for screen sharing, made before the offer so that
       // it is part of it. Of any two people the one with the larger id is polite if both offer at once.
       const username = tracker.present(Date.now()).find((p) => p.uid === uid)?.username ?? 'Someone';
@@ -255,6 +283,7 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
         setRemoteDescription: (d) => pc.setRemoteDescription(new WebRTC.RTCSessionDescription(d)),
         addIceCandidate: (c) => pc.addIceCandidate(new WebRTC.RTCIceCandidate(c)),
         close: () => {
+          connections.delete(pc);
           detachShare();
           pc.close();
         },
@@ -304,7 +333,8 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
 
     const shareMedia = () => {
       if (joined && activeCallId) {
-        updatePeerMedia(conversationId, activeCallId, self.uid, { cameraOff: cameraIsOff, muted: micMuted }).catch(
+        // A screen being shared is not an empty picture, even if the camera under it is off.
+        updatePeerMedia(conversationId, activeCallId, self.uid, { cameraOff: cameraIsOff && !sharingNow, muted: micMuted }).catch(
           warn('share media state')
         );
       }
@@ -431,9 +461,58 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
       begin();
     };
 
+    // ---------- sharing the screen ----------
+
+    const showText = (text: string) => {
+      if (!finished && !disposed) setNotice({ id: ++noticeCounter, text });
+    };
+
+    /** Puts `track` on the video sender of every connection. (replaceTrack does not throw: a failed one just keeps its old picture.) */
+    const sendVideo = (track: MediaStreamTrack) =>
+      Promise.all(
+        [...connections].map((pc) => {
+          const sender = (pc.getSenders() as Sender[]).find((s) => s.track?.kind === 'video');
+          return sender ? sender.replaceTrack(track).catch(warn('replace the video')) : undefined;
+        })
+      );
+
+    const stopSharing = async () => {
+      const current = capture;
+      if (!current) return;
+      capture = null;
+      const camera = stream?.getVideoTracks()[0];
+      if (camera) await sendVideo(camera); // the camera picture goes back out
+      current.release();
+      sharingNow = false;
+      setSharing(false);
+      shareMedia();
+    };
+
     // ---------- controls ----------
 
     controlsRef.current = {
+      startShare: async () => {
+        if (finished || capture || shareBusy || wantedType !== 'video' || !stream?.getVideoTracks()[0]) return;
+        shareBusy = true;
+        const result = await captureScreen();
+        shareBusy = false;
+        if (!result.ok) {
+          showText(shareFailureText(result.failure));
+          return;
+        }
+        if (disposed || finished) {
+          result.capture.release();
+          return;
+        }
+        capture = result.capture;
+        sharingNow = true;
+        setSharing(true);
+        await sendVideo(result.capture.track);
+        shareMedia();
+        // The person pressed "Stop" on Android's sharing notification: put the camera back.
+        result.capture.onEnded(() => void stopSharing());
+      },
+      stopShare: () => void stopSharing(),
       hangUp: () => finish('left'),
       toggleMute: () => {
         const tracks = stream?.getAudioTracks() ?? [];
@@ -496,6 +575,22 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
   const toggleCamera = useCallback(() => controlsRef.current?.toggleCamera(), []);
   const switchCamera = useCallback(() => controlsRef.current?.switchCamera(), []);
   const toggleSpeaker = useCallback(() => controlsRef.current?.toggleSpeaker(), []);
+  const startShare = useCallback(() => controlsRef.current?.startShare(), []);
+  const stopShare = useCallback(() => controlsRef.current?.stopShare(), []);
+
+  // A notice clears itself.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice((current) => (current?.id === notice.id ? null : current)), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const canShare = canShareScreen({
+    supported: isScreenCaptureAvailable(),
+    isVideo: callType === 'video',
+    connected: phase === 'in-call',
+    reconnecting: false,
+  });
 
   return {
     phase,
@@ -513,5 +608,10 @@ export function useGroupCallSession({ conversationId, conversation, callId, type
     toggleCamera,
     switchCamera,
     toggleSpeaker,
+    sharing,
+    canShare,
+    startShare,
+    stopShare,
+    notice: notice?.text ?? null,
   };
 }

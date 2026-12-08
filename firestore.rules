@@ -441,9 +441,68 @@ service cloud.firestore {
         allow create, update: if signedIn()
           && uid == request.auth.uid
           && request.auth.uid in callMembers()
-          && request.resource.data.keys().hasOnly(['cameraOff', 'muted', 'expireAt'])
+          && request.resource.data.keys().hasOnly(['cameraOff', 'muted', 'sharing', 'expireAt'])
           && request.resource.data.cameraOff is bool
-          && request.resource.data.muted is bool;
+          && request.resource.data.muted is bool
+          // `sharing` is written only while the phone is sharing its screen (the other side then shows it uncropped).
+          && (!('sharing' in request.resource.data) || request.resource.data.sharing == true);
+        allow delete: if false;
+      }
+
+      // Switching a running voice call to video: one small request document, moved along by the person whose turn it is.
+      // Who may move it where must match allowedUpgradeStatuses() in src/utils/videoUpgrade.ts. The person who asked is
+      // `from`; the other member answers. Only while the call is answered (a ringing or ended call has nothing to switch).
+      function callIsAnswered() {
+        return get(/databases/$(database)/documents/calls/$(callId)).data.status == 'accepted';
+      }
+
+      function validUpgradeMove(before, after) {
+        return (
+          // A finished attempt that did not give video may be replaced by a new request from either member.
+          (before.status in ['declined', 'cancelled', 'failed'] && after.status == 'requested' && after.from == request.auth.uid)
+          // The other member answers a request, and answers the offer once it has come.
+          || (request.auth.uid != before.from && (
+               (before.status == 'requested' && after.status in ['accepted', 'declined'])
+               || (before.status == 'accepted' && after.status == 'failed')
+               || (before.status == 'offered' && after.status in ['answered', 'failed'])
+             ))
+          // The person who asked sends the offer, or gives up at any point before it is answered.
+          || (request.auth.uid == before.from && (
+               (before.status == 'requested' && after.status == 'cancelled')
+               || (before.status == 'accepted' && after.status in ['offered', 'cancelled'])
+               || (before.status == 'offered' && after.status == 'cancelled')
+             ))
+        );
+      }
+
+      match /videoUpgrade/{upgradeId} {
+        allow read: if signedIn() && request.auth.uid in callMembers();
+
+        // The first request. If the other person asked at the same moment their document is already there, this create is
+        // refused, and nothing has been opened on this phone yet.
+        allow create: if signedIn()
+          && upgradeId == 'current'
+          && request.auth.uid in callMembers()
+          && callIsAnswered()
+          && request.resource.data.keys().hasOnly(['from', 'status', 'createdAt', 'expireAt'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.status == 'requested'
+          && request.resource.data.createdAt == request.time;
+
+        allow update: if signedIn()
+          && request.auth.uid in callMembers()
+          && callIsAnswered()
+          && validUpgradeMove(resource.data, request.resource.data)
+          && (
+            // A new request replaces the document, so it has none of the old offer or answer.
+            (resource.data.status in ['declined', 'cancelled', 'failed']
+              && request.resource.data.keys().hasOnly(['from', 'status', 'createdAt', 'expireAt'])
+              && request.resource.data.createdAt == request.time)
+            // Every other step changes only the status and attaches the one description it carries.
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'offer', 'answer'])
+              && (request.resource.data.status != 'offered' || request.resource.data.offer.type == 'offer')
+              && (request.resource.data.status != 'answered' || request.resource.data.answer.type == 'answer'))
+          );
         allow delete: if false;
       }
     }

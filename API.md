@@ -1188,7 +1188,8 @@ Files: rules in `utils/pins.ts` (22 tests) and `utils/reactions.ts` (18 tests); 
 | `pushTokens/{token}` | Which account is signed in on a device (`uid`, `platform`, `updatedAt`). A sender checks it before using a token; readable one at a time, never listed |
 | `userPush/{uid}` | Copy of the push-relevant settings: `tokens[]` (newest 5), `notificationsEnabled`, `mutedChats[]`. Written only by the owner, readable one at a time by signed-in users so a sender's phone can notify them |
 | `calls/{id}` | One call: `callerId`, `calleeId`, `participantIds`, `type` (audio/video), `status` (ringing, accepted, declined, cancelled, missed, ended), `offer`, `answer`, `createdAt`, `expireAt`, and `movedTo` (the group chat, when people were added and the call carried on there, 1.14) |
-| `calls/{id}/media/{uid}` | That person's own media state: `cameraOff` and `muted` (booleans), `expireAt`. Members read, each writes only their own |
+| `calls/{id}/media/{uid}` | That person's own media state: `cameraOff` and `muted` (booleans), `sharing` (only ever `true`, written only while the phone shares its screen, section 6), `expireAt`. Members read, each writes only their own |
+| `calls/{id}/videoUpgrade/current` | The request to switch a running voice call to video (section 6): `from` (who asked), `status` (`requested`, `accepted`, `offered`, `answered`, `declined`, `cancelled`, `failed`), `offer`, `answer`, `createdAt`, `expireAt`. Members read; each status move is made by the person whose turn it is, and only while the call is `accepted` |
 | `calls/{id}/candidates/{id}` | ICE candidates trickled by either side (`from`, `candidate`, `sdpMid`, `sdpMLineIndex`) |
 | `conversations/{id}/messages/{id}` | `type` (`text`, `gif` or `location`; a location is a live share or a one-time pin, `location: { expiresAt: 0, pin: true, lat, lng }`; the rules refuse anything else, and old photo, voice and sticker messages stay readable), `text`, `media` (GIF link only), `location` (`{ expiresAt }`, live location only), `senderId`, `replyTo`, `forwarded`, `deletedFor[]`, `deletedForEveryone`, `createdAt` |
 | `conversations/{id}.activeCall` | Groups only: the "call in progress" pointer (`id`, `type`, `startedBy`, `startedByName`, `startedAt`, `beat`). Set when a call starts, refreshed by someone in the call, removed when the last person leaves |
@@ -1272,3 +1273,64 @@ Not drawn by SYPH, so Android decides the shape: the system notification, the pe
 | Open the GIF picker, a link preview, the action sheet, the Read by sheet | Square corners, nothing clipped or cut |
 | Call screens | Square buttons and avatar |
 | New APK: ring a phone with SYPH closed | Square buttons and avatar on the incoming call screen; the bubble over other apps is square |
+
+## 6. Switching a voice call to video, and sharing the phone's screen (Dec 6, 2026)
+
+**Needs from you: publish `firestore.rules` (two small additions) and build a new APK (a new permission and a new native function). No keys, no server, no other setting.** Without the rules the switch is refused and says "Could not switch to video"; without the new APK there is no Share screen button (an older APK carries on exactly as before).
+
+**What a person sees**
+
+| Where | What |
+|-------|------|
+| Voice call, connected | A camera button, **Switch to video**. Pressing it asks the other person; "Asking Alex to switch to video…" with Cancel shows. Nothing is opened yet |
+| The other phone | A card: "Alex wants to switch to video", **Not now** / **Switch to video** ("Your camera turns on if you agree") |
+| After "Switch to video" | Both cameras open, the call becomes a video call on both phones, the sound moves to the speaker (unless earphones are in use), and the usual camera, flip and (new) share buttons appear |
+| After "Not now", no answer in 30 s, or a refused camera | Back on the voice call with one line: "Alex stayed on audio", "Alex did not answer the video request" or "Allow the camera to switch to video" |
+| Video call, 1-to-1 or group, connected | A phone-screen button, **Share screen**. Android shows its own "start recording or casting" box; after OK the others see your screen in place of your camera. Your own small picture says "You are sharing your screen". Pressing the button again, or "Stop" on Android's sharing notification, puts the camera back |
+| The other person's view | In a 1-to-1 call the shared screen is shown whole (not cropped) with "Alex is sharing their screen". In a group call it appears in that person's tile |
+
+**How the switch works (1-to-1 only).** The two phones first agree in one small document, `calls/{id}/videoUpgrade/current` (`from`, `status`, `offer`, `answer`, `createdAt`, `expireAt`), and only then negotiate, on the call's existing connection:
+
+| Step | Who | Status |
+|------|-----|--------|
+| Ask | either person | `requested` (created with a fixed id, so two people asking at the same moment cannot both win: the second is refused and is shown the first one's request instead) |
+| Agree (their camera opens first) / refuse / give up | other person / other person / asker | `accepted` / `declined` / `cancelled` |
+| Open my camera, send the offer | asker | `offered` |
+| Answer with my camera | other person | `answered` (both are now sending video) |
+| Anything broke | either | `failed`: both go back to a voice call, an unanswered offer is taken back (rollback) and the camera is dropped again |
+
+A finished attempt that gave no video (`declined`, `cancelled`, `failed`) can be replaced by a new request from either person. The asker waits 30 s in all; after agreeing, a phone waits 15 s for the offer. The status moves are written once, in `allowedUpgradeStatuses()` (`src/utils/videoUpgrade.ts`), and in `validUpgradeMove()` in `firestore.rules`; a unit test reads the rules text and checks the two agree move for move. The rule also needs the call itself to be `accepted`.
+
+**How sharing works.** `getDisplayMedia` (react-native-webrtc) captures the screen and `RTCRtpSender.replaceTrack` puts it on the camera's sender, so there is **no renegotiation** and the other person's picture simply changes (the browser version shows it too). Because `replaceTrack` reports a failure by doing nothing, the app checks that the sender really took the track and lets the capture go if not. Sharing is announced in the person's media state as `sharing: true`, written only while sharing: the other side then does not show a sharing phone as "camera off" (a sharer's camera may well be off) and shows the screen uncropped.
+
+**Android details.** Android hands over the screen only to an app that already runs a foreground service of type `mediaProjection`. react-native-webrtc ships that service and declares it in its manifest, but starts it only when its option `enableMediaProjectionService` is on, which has to be set natively. SYPH's native module sets it by name (`ScreenCaptureSupport.kt`, exposed as `enableScreenCapture()`), so no Gradle dependency between the two modules is needed; if the library cannot be reached the button is simply not offered. `android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION` (Android 14+) is added in `app.json` and in the module's manifest. A release build that minifies code (R8) could rename the library's field and make this lookup fail, in which case the button would be missing; SYPH's builds do not minify today.
+
+| Part | Where |
+|------|-------|
+| Steps, status moves, timeouts, wording (25 tests, including the rules-text check) | `src/utils/videoUpgrade.ts` |
+| Share rules: when the button shows, error wording | `src/utils/phoneShare.ts` (12 tests) |
+| Firestore calls for the request document | `src/services/videoUpgradeService.ts` |
+| Capturing the screen (phone), and its "not available" browser stand-in | `src/services/screenCapture.ts`, `screenCapture.web.ts` |
+| The call hooks | `src/hooks/useCallSession.ts`, `useGroupCallSession.ts` |
+| The prompt card | `src/components/call/VideoSwitchPrompt.tsx` |
+| Buttons, notices, views | `src/app/call/[id].tsx`, `src/app/group-call/[id].tsx`, `src/components/call/ActiveCallHost.tsx` (a switched call counts as video, so the camera follows the app and a group it moves into is video) |
+| Native | `modules/syph-call-service/.../ScreenCaptureSupport.kt`, `SyphCallServiceModule.kt`, the module's `AndroidManifest.xml`, `app.json` |
+| Rules | `calls/{id}/videoUpgrade/{id}` and `sharing` on `calls/{id}/media/{uid}` in `firestore.rules`; cases in `tests/firestore-rules/test.js` |
+
+**Not included.** Switching a *group* call to video (it starts as voice or video and stays so); sharing on iOS (it needs a broadcast extension and a paid Apple developer account); sound from the shared screen; switching or sharing in the browser version (a browser asked to switch answers "Not now" for you, and its screen share is the separate one in 1.27). A phone sharing to a browser works, because the screen is just the video.
+
+**Checked:** both type-checks (phone, browser); the full unit suite (64 new tests: 25 for the switch, 12 for sharing, 27 wiring checks; one of the 25 reads the rules text); an Android bundle export; and a headless run of the real `useCallSession` hook, twice at once (caller and callee) against an in-memory Firestore that applies the same status table and fake WebRTC connections: ask, agree, both cameras, answer, speaker, view redraw; refusal; refused camera; cancel; 30 s timeout; two people asking at once; a refused offer being taken back; and sharing (screen on the sender, camera back, Android ending the share, refusal, a connection that will not take the track, hanging up while sharing). **Not run:** `tests/firestore-rules/test.js` (it needs the Firebase emulator, which cannot run here: the new cases are written but have never been executed), anything on a real phone, real cameras and renegotiation, Android's capture box and foreground service, the Android 14 permission.
+
+| Test (new APK, rules published, two phones on a call) | Expect |
+|------|--------|
+| Voice call; one phone presses Switch to video | The other sees the card; no camera light on either phone yet |
+| Press Not now | "stayed on audio" on the first phone; both still hear each other |
+| Ask again, press Switch to video | Both cameras open; both see each other; sound on the speaker |
+| Ask, wait 30 s | "did not answer the video request"; prompt gone on the other phone |
+| Deny the camera permission when switching | "Allow the camera to switch to video" |
+| Both press Switch to video at once | One sees the card, the other waits; no error |
+| In the video call press Share screen, allow | The other phone shows your screen whole; your small picture says you are sharing |
+| Leave SYPH for another app while sharing | The other still sees your screen; Android's sharing notification is up |
+| Press Stop on that notification | Your camera is back in the call |
+| Share, then hang up | Android's sharing notification goes away |
+| Group video call (3 people), one shares | The two others see that screen in the sharer's tile |

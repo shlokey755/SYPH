@@ -121,6 +121,8 @@ export const defaultSpeakerOn = (type: CallType): boolean => type === 'video';
 export interface MediaState {
   cameraOff: boolean;
   muted: boolean;
+  /** The phone is sharing its screen as its video (so a "camera off" next to it is not meant as an empty picture). */
+  sharing?: boolean;
 }
 
 export const DEFAULT_MEDIA_STATE: MediaState = { cameraOff: false, muted: false };

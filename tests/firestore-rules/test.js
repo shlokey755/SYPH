@@ -447,6 +447,80 @@ const no = (n, p) => check(n, p, false);
   await no('muted must be a boolean', alice.doc('calls/c6/media/alice').set(media({ muted: 'yes' })));
   await no('unexpected fields are refused', alice.doc('calls/c6/media/alice').set(media({ admin: true })));
   await no('media state cannot be deleted', alice.doc('calls/c6/media/alice').delete());
+  await ok('participant says they are sharing their screen', alice.doc('calls/c6/media/alice').set(media({ sharing: true })));
+  await no('sharing is written only while it is on', alice.doc('calls/c6/media/alice').set(media({ sharing: false })));
+  await no('sharing must be a boolean', alice.doc('calls/c6/media/alice').set(media({ sharing: 'yes' })));
+  await ok('and stopping is writing the state without it', alice.doc('calls/c6/media/alice').set(media()));
+
+  console.log('\nSwitching a voice call to video');
+  const upgradeRef = (who, callId) => who.doc(`calls/${callId}/videoUpgrade/current`);
+  const askVideo = (from, extra = {}) => ({ from, status: 'requested', createdAt: FV.serverTimestamp(), expireAt: expire(), ...extra });
+  const seedUpgrade = (callId, data = {}) =>
+    env.withSecurityRulesDisabled((ctx) =>
+      ctx.firestore().doc(`calls/${callId}/videoUpgrade/current`).set({
+        from: 'alice', status: 'requested', createdAt: firebase.firestore.Timestamp.now(), expireAt: expire(), ...data,
+      })
+    );
+  await seedCall('v0'); // still ringing
+  await seedCall('v1', 'accepted');
+  await no('nothing to switch while the call is only ringing', upgradeRef(alice, 'v0').set(askVideo('alice')));
+  await no('an outsider cannot ask', upgradeRef(carol, 'v1').set(askVideo('carol')));
+  await no('cannot ask in the other person\'s name', upgradeRef(alice, 'v1').set(askVideo('bob')));
+  await no('the request has one fixed id', alice.doc('calls/v1/videoUpgrade/other').set(askVideo('alice')));
+  await no('a request cannot start as already agreed', upgradeRef(alice, 'v1').set(askVideo('alice', { status: 'accepted' })));
+  await no('a request cannot be backdated', upgradeRef(alice, 'v1').set(askVideo('alice', { createdAt: firebase.firestore.Timestamp.fromMillis(1000) })));
+  await no('a request cannot carry extra fields', upgradeRef(alice, 'v1').set(askVideo('alice', { admin: true })));
+  await no('a request cannot carry an offer yet', upgradeRef(alice, 'v1').set(askVideo('alice', { offer })));
+  await ok('a member asks to switch to video', upgradeRef(alice, 'v1').set(askVideo('alice')));
+  await no('the other member asking at the same moment is refused', upgradeRef(bob, 'v1').set(askVideo('bob')));
+  await ok('the other member reads the request', upgradeRef(bob, 'v1').get());
+  await no('an outsider cannot read the request', upgradeRef(carol, 'v1').get());
+  await no('the person who asked cannot agree for the other', upgradeRef(alice, 'v1').update({ status: 'accepted' }));
+  await no('an outsider cannot agree', upgradeRef(carol, 'v1').update({ status: 'accepted' }));
+  await no('an offer cannot be attached before the other person agrees', upgradeRef(alice, 'v1').update({ status: 'offered', offer }));
+  await ok('the other member agrees', upgradeRef(bob, 'v1').update({ status: 'accepted' }));
+  await no('the other member cannot send the offer', upgradeRef(bob, 'v1').update({ status: 'offered', offer }));
+  await no('an offer must be an offer', upgradeRef(alice, 'v1').update({ status: 'offered', offer: answer }));
+  await no('the offer cannot rewrite who asked', upgradeRef(alice, 'v1').update({ status: 'offered', offer, from: 'bob' }));
+  await ok('the person who asked sends the offer', upgradeRef(alice, 'v1').update({ status: 'offered', offer }));
+  await no('the person who asked cannot answer their own offer', upgradeRef(alice, 'v1').update({ status: 'answered', answer }));
+  await no('an answer must be an answer', upgradeRef(bob, 'v1').update({ status: 'answered', answer: offer }));
+  await ok('the other member answers', upgradeRef(bob, 'v1').update({ status: 'answered', answer }));
+  await no('an answered switch cannot be changed', upgradeRef(bob, 'v1').update({ status: 'failed' }));
+  await no('an answered switch cannot be asked again', upgradeRef(alice, 'v1').set(askVideo('alice')));
+  await no('the request cannot be deleted', upgradeRef(alice, 'v1').delete());
+
+  await seedCall('v2', 'accepted');
+  await seedUpgrade('v2');
+  await no('the person who asked cannot say "not now" to themselves', upgradeRef(alice, 'v2').update({ status: 'declined' }));
+  await ok('the other member says not now', upgradeRef(bob, 'v2').update({ status: 'declined' }));
+  await ok('after a refusal either member may ask again', upgradeRef(bob, 'v2').set(askVideo('bob')));
+  await ok('and now the roles are the other way round', upgradeRef(alice, 'v2').update({ status: 'declined' }));
+
+  await seedCall('v3', 'accepted');
+  await seedUpgrade('v3', { status: 'cancelled', offer });
+  await no('a new request cannot keep the old offer', upgradeRef(alice, 'v3').set(askVideo('alice', { offer })));
+  await ok('a new request replaces a cancelled one', upgradeRef(alice, 'v3').set(askVideo('alice')));
+
+  await seedCall('v4', 'accepted');
+  await seedUpgrade('v4');
+  await no('the other member cannot cancel the request', upgradeRef(bob, 'v4').update({ status: 'cancelled' }));
+  await ok('the person who asked cancels', upgradeRef(alice, 'v4').update({ status: 'cancelled' }));
+
+  await seedCall('v5', 'accepted');
+  await seedUpgrade('v5', { status: 'accepted' });
+  await ok('the person who asked can still cancel after the other agreed', upgradeRef(alice, 'v5').update({ status: 'cancelled' }));
+  await seedCall('v6', 'accepted');
+  await seedUpgrade('v6', { status: 'accepted' });
+  await ok('the other member can fail it if their camera cannot open', upgradeRef(bob, 'v6').update({ status: 'failed' }));
+  await seedCall('v7', 'accepted');
+  await seedUpgrade('v7', { status: 'offered', offer });
+  await ok('the other member can fail an offer they cannot answer', upgradeRef(bob, 'v7').update({ status: 'failed' }));
+
+  await seedCall('v8', 'ended');
+  await seedUpgrade('v8');
+  await no('nothing moves once the call has ended', upgradeRef(bob, 'v8').update({ status: 'accepted' }));
+
   await no('outsider cannot read candidates', carol.collection('calls/c6/candidates').get());
 
   console.log('\nShared contact email (profile screen)');

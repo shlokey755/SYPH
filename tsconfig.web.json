@@ -51,6 +51,7 @@
     "src/hooks/themeContext.tsx",
     "src/hooks/toastNotifications.tsx",
     "src/services/callAudio.ts",
+    "src/services/screenCapture.ts",
     "src/services/screenShare.ts",
     "src/services/webrtc.ts"
   ]

@@ -7,10 +7,18 @@
  *
  * Everything runs inside one effect so a single `disposed` flag can stop late async work, and leaving the screen
  * always hangs up. Pure rules (status moves, timeouts, wording) live in utils/call.ts.
+ *
+ * Two things can happen to a running call (phone only; the browser screens do not offer them):
+ *   - A voice call is switched to video. Either person asks; once the other agrees both cameras are opened and the same
+ *     peer connection is renegotiated (the steps are in utils/videoUpgrade.ts, the Firestore side in
+ *     services/videoUpgradeService.ts). Nothing is opened before the other person agrees.
+ *   - The phone's screen is sent in place of the camera picture with replaceTrack (services/screenCapture.ts), so no
+ *     renegotiation is needed and the other side's picture simply changes.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { MediaStream } from 'react-native-webrtc';
+import { Platform } from 'react-native';
+import type { MediaStream, MediaStreamTrack } from 'react-native-webrtc';
 import {
   acceptCall,
   addCandidate,
@@ -34,7 +42,18 @@ import {
   stopCallAudio,
 } from '../services/callAudio';
 import { notifyCall, notifyMissedCall } from '../services/pushSender';
+import { captureScreen, isScreenCaptureAvailable, ScreenCapture } from '../services/screenCapture';
 import { attachShareLink, isShareStream } from '../services/screenShare';
+import {
+  acceptUpgrade,
+  cancelUpgrade,
+  declineUpgrade,
+  failUpgrade,
+  requestUpgrade,
+  sendUpgradeAnswer,
+  sendUpgradeOffer,
+  subscribeUpgrade,
+} from '../services/videoUpgradeService';
 import { getIceServers, getWebRTC, PeerEvents } from '../services/webrtc';
 import { Call, CallCandidate, CallStatus, CallType } from '../types';
 import { AudioRoute, nextRoute, RouteState } from '../utils/audioRoute';
@@ -49,8 +68,29 @@ import {
   RING_TIMEOUT_MS,
 } from '../utils/call';
 import { movedConversationId } from '../utils/callUpgrade';
+import { canShareScreen, classifyShareError, shareFailureText } from '../utils/phoneShare';
+import {
+  canRequestVideo,
+  FRESH_PROGRESS,
+  nextUpgradeStep,
+  OFFER_WAIT_MS,
+  UPGRADE_TIMEOUT_MS,
+  UpgradeNoticeKind,
+  upgradeNotice,
+  UpgradeProgress,
+  UpgradeRequest,
+} from '../utils/videoUpgrade';
 
 export type CallPhase = 'preparing' | 'ringing' | 'connecting' | 'connected' | 'ended';
+
+/**
+ * Where a switch to video stands on this phone: nothing going on, I asked and wait for an answer, the other person asked and
+ * the prompt is up, or both agreed and the video is being set up.
+ */
+export type VideoStage = 'idle' | 'asking' | 'incoming' | 'switching';
+
+/** How long a notice ("Alex stayed on audio") stays on screen. */
+const NOTICE_MS = 4_000;
 
 export interface OutgoingCall {
   conversationId: string;
@@ -76,7 +116,18 @@ interface Controls {
   switchCamera: () => void;
   toggleSpeaker: () => void;
   moveToGroup: (conversationId: string) => Promise<void>;
+  requestVideo: () => void;
+  answerVideo: (accept: boolean) => void;
+  cancelVideoRequest: () => void;
+  startShare: () => void;
+  stopShare: () => void;
 }
+
+/** The sender type, as react-native-webrtc hands it out (its typings do not export a name for it). */
+type Sender = {
+  track: MediaStreamTrack | null;
+  replaceTrack(track: MediaStreamTrack | null): Promise<void>;
+};
 
 const warn = (what: string) => (error: unknown) =>
   console.warn(`Call: ${what}:`, error instanceof Error ? error.message : error);
@@ -96,6 +147,14 @@ export function useCallSession({ callId, outgoing, me }: Params) {
   const [audioRoute, setAudioRoute] = useState<AudioRoute>('earpiece');
   const [reconnecting, setReconnecting] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  /** True once a voice call has been switched to video. */
+  const [upgraded, setUpgraded] = useState(false);
+  const [videoStage, setVideoStage] = useState<VideoStage>('idle');
+  /** A short line about a switch or a share that did not (or did) happen; clears itself. */
+  const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
+  /** Changes when a stream gains a video track, so the call screen redraws and re-attaches its video views. */
+  const [mediaKey, setMediaKey] = useState(0);
+  const [sharing, setSharing] = useState(false);
 
   const controlsRef = useRef<Controls | null>(null);
   const isCaller = !callId;
@@ -124,6 +183,25 @@ export function useCallSession({ callId, outgoing, me }: Params) {
     let cameraIsOff = false; // mirror the camera / mute state for code that runs outside React
     let micMuted = false;
     let mediaWatched = false; // the other person's media-state listener is attached
+    let otherName = ''; // for the wording of notices
+
+    // Switching to video: what this phone is in the middle of (see utils/videoUpgrade.ts for the steps).
+    let upgradeBusy = false; // a switch is being asked, answered or negotiated
+    let iAsked = false; // ... and I am the one who asked
+    let latestUpgrade: UpgradeRequest | null = null;
+    let progress: UpgradeProgress = { ...FRESH_PROGRESS };
+    let upgradeTimer: ReturnType<typeof setTimeout> | null = null; // the person who asked stops waiting
+    let offerTimer: ReturnType<typeof setTimeout> | null = null; // the person who agreed stops waiting for the offer
+    let pendingCamera: MediaStreamTrack | null = null; // a camera opened for the switch that is not yet part of the call
+    let videoSender: Sender | null = null; // the sender added for the switch, so a failed one can be taken out again
+    let isVideoNow = false;
+
+    // Sharing the screen.
+    let capture: ScreenCapture | null = null;
+    let shareSender: Sender | null = null;
+    let shareBusy = false;
+    let sharingNow = false;
+    let noticeCounter = 0;
 
     let pc: InstanceType<NonNullable<ReturnType<typeof getWebRTC>>['RTCPeerConnection']> | null = null;
     let stream: MediaStream | null = null;
@@ -138,8 +216,12 @@ export function useCallSession({ callId, outgoing, me }: Params) {
     const clearTimers = () => {
       if (ringTimer) clearTimeout(ringTimer);
       if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (upgradeTimer) clearTimeout(upgradeTimer);
+      if (offerTimer) clearTimeout(offerTimer);
       ringTimer = null;
       reconnectTimer = null;
+      upgradeTimer = null;
+      offerTimer = null;
     };
 
     const releaseMedia = () => {
@@ -150,6 +232,12 @@ export function useCallSession({ callId, outgoing, me }: Params) {
         stopCallAudio();
       }
       stream?.getTracks().forEach((t) => t.stop());
+      pendingCamera?.stop();
+      pendingCamera = null;
+      capture?.release();
+      capture = null;
+      shareSender = null;
+      videoSender = null;
       detachShare?.();
       detachShare = null;
       try {
@@ -170,6 +258,8 @@ export function useCallSession({ callId, outgoing, me }: Params) {
       setLocalStream(null);
       setRemoteStream(null);
       setReconnecting(false);
+      setSharing(false);
+      setVideoStage('idle');
       setEndReason(reason);
       setMovedTo(movedToConversation);
       setPhase('ended');
@@ -178,7 +268,9 @@ export function useCallSession({ callId, outgoing, me }: Params) {
     /** Tells the other person whether my camera is off (they show a panel, not a frozen frame) and whether I am muted. */
     const shareMediaState = () => {
       if (activeCallId) {
-        publishMediaState(activeCallId, self.uid, { cameraOff: cameraIsOff, muted: micMuted }).catch(warn('share media state'));
+        publishMediaState(activeCallId, self.uid, { cameraOff: cameraIsOff, muted: micMuted, sharing: sharingNow }).catch(
+          warn('share media state')
+        );
       }
     };
 
@@ -311,7 +403,10 @@ export function useCallSession({ callId, outgoing, me }: Params) {
       events.addEventListener('track', (event) => {
         const remote = event.streams[0];
         // A shared screen arrives as a stream of its own and must not replace the other person's camera.
-        if (remote && !isShareStream(remote.id)) setRemoteStream(remote);
+        if (remote && !isShareStream(remote.id)) {
+          setRemoteStream(remote);
+          setMediaKey((k) => k + 1); // a video track arriving on the stream already shown (after a switch to video)
+        }
       });
       // Both events are wired because platforms differ in which one they reliably emit.
       events.addEventListener('connectionstatechange', () => {
@@ -364,6 +459,8 @@ export function useCallSession({ callId, outgoing, me }: Params) {
       }
       setCall(next);
       lastStatus = next.status;
+      otherName = next.callerId === self.uid ? next.calleeName : next.callerName;
+      if (next.type === 'video') isVideoNow = true;
 
       if (isTerminalStatus(next.status)) {
         // Ended because people were added: carry on in the group chat instead of closing.
@@ -379,6 +476,9 @@ export function useCallSession({ callId, outgoing, me }: Params) {
         const otherUid = next.callerId === self.uid ? next.calleeId : next.callerId;
         unsubs.push(subscribeMediaState(next.id, otherUid, setRemoteMedia));
         if (cameraIsOff || micMuted) shareMediaState();
+        unsubs.push(
+          subscribeUpgrade(next.id, (request) => onUpgradeChanged(next.id, request), (error) => warn('video switch listener')(error))
+        );
       }
 
       if (isCaller) {
@@ -409,6 +509,259 @@ export function useCallSession({ callId, outgoing, me }: Params) {
         finish('failed');
       }));
       unsubs.push(subscribeRemoteCandidates(id, self.uid, receiveCandidate));
+    };
+
+    // ---------- switching to video ----------
+
+    const showNotice = (kind: UpgradeNoticeKind) => {
+      if (!finished && !disposed) setNotice({ id: ++noticeCounter, text: upgradeNotice(kind, otherName) });
+    };
+    const showText = (text: string) => {
+      if (!finished && !disposed) setNotice({ id: ++noticeCounter, text });
+    };
+
+    /** Forgets the switch in progress, and any camera that was opened for it and never became part of the call. */
+    const resetUpgrade = () => {
+      if (upgradeTimer) clearTimeout(upgradeTimer);
+      if (offerTimer) clearTimeout(offerTimer);
+      upgradeTimer = null;
+      offerTimer = null;
+      pendingCamera?.stop();
+      pendingCamera = null;
+      upgradeBusy = false;
+      iAsked = false;
+      progress = { ...FRESH_PROGRESS };
+      setVideoStage('idle');
+    };
+
+    /** Puts a half-negotiated switch right again: takes back my unanswered offer and takes the new camera out of the call. */
+    const undoVideo = async () => {
+      if (!pc || isVideoNow) return;
+      const sender = videoSender;
+      videoSender = null;
+      if (pc.signalingState !== 'stable') {
+        try {
+          await pc.setLocalDescription(new WebRTC.RTCSessionDescription({ type: 'rollback', sdp: '' } as never));
+        } catch (error) {
+          warn('take back the video offer')(error);
+        }
+      }
+      try {
+        if (sender) pc.removeTrack(sender as never);
+      } catch (error) {
+        warn('remove the video sender')(error);
+      }
+      const camera = stream?.getVideoTracks()[0];
+      if (camera && stream) {
+        camera.stop();
+        stream.removeTrack(camera);
+      }
+    };
+
+    /**
+     * Ends a switch that did not happen. `write` says what to tell the other phone (nothing when it already knows, because it
+     * is the one that ended it), `kind` what to tell the person (nothing for an end they chose themselves).
+     */
+    const abandonSwitch = async (kind: UpgradeNoticeKind | null, write: 'fail' | 'cancel' | null) => {
+      const id = activeCallId;
+      if (id && write === 'fail') failUpgrade(id).catch(warn('fail the video switch'));
+      if (id && write === 'cancel') cancelUpgrade(id).catch(warn('cancel the video switch'));
+      resetUpgrade();
+      await undoVideo();
+      if (kind) showNotice(kind);
+    };
+
+    /** Opens the camera for a switch. Null when it cannot be opened (permission refused, camera busy, call over). */
+    const openCameraTrack = async (): Promise<MediaStreamTrack | null> => {
+      try {
+        const cam = await WebRTC.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } },
+        });
+        const track = cam.getVideoTracks()[0] ?? null;
+        if (!track || disposed || finished) {
+          cam.getTracks().forEach((t) => t.stop());
+          return null;
+        }
+        return track;
+      } catch (error) {
+        warn('open the camera for video')(error);
+        return null;
+      }
+    };
+
+    /** Both phones have set up the video: the call is a video call from here on. */
+    const switched = () => {
+      resetUpgrade();
+      videoSender = null;
+      isVideoNow = true;
+      cameraIsOff = false;
+      setCameraOff(false);
+      setUpgraded(true);
+      setMediaKey((k) => k + 1);
+      // Now there is a picture to look at, so the sound moves to the speaker (unless earphones are in use).
+      if (routes.selected === 'earpiece' && chooseCallRoute('speaker')) {
+        routes = { ...routes, selected: 'speaker' };
+        setAudioRoute('speaker');
+      }
+      shareMediaState();
+      showNotice('switched');
+    };
+
+    /** The person who asked: the other agreed, so open my camera and send the offer. */
+    const sendVideoOffer = async (id: string) => {
+      progress.offerSent = true;
+      setVideoStage('switching');
+      const camera = await openCameraTrack();
+      if (finished || disposed || !upgradeBusy) {
+        camera?.stop();
+        return;
+      }
+      if (!camera) {
+        await abandonSwitch('camera-denied', 'fail');
+        return;
+      }
+      try {
+        stream!.addTrack(camera);
+        videoSender = pc!.addTrack(camera, stream!) as unknown as Sender;
+        const offer = await pc!.createOffer();
+        await pc!.setLocalDescription(offer);
+        if (disposed || finished) return;
+        await sendUpgradeOffer(id, { type: 'offer', sdp: offer.sdp });
+      } catch (error) {
+        warn('send the video offer')(error);
+        await abandonSwitch('failed', 'fail');
+      }
+    };
+
+    /** The person who agreed: the offer has come, so answer it with my camera. */
+    const answerVideoOffer = async (id: string, sdp: string) => {
+      progress.handledOffer = true;
+      if (offerTimer) clearTimeout(offerTimer);
+      offerTimer = null;
+      const camera = pendingCamera;
+      if (!camera) {
+        await abandonSwitch('failed', 'fail');
+        return;
+      }
+      try {
+        await pc!.setRemoteDescription(new WebRTC.RTCSessionDescription({ type: 'offer', sdp }));
+        stream!.addTrack(camera);
+        videoSender = pc!.addTrack(camera, stream!) as unknown as Sender;
+        pendingCamera = null;
+        const answer = await pc!.createAnswer();
+        await pc!.setLocalDescription(answer);
+        if (disposed || finished) return;
+        await sendUpgradeAnswer(id, { type: 'answer', sdp: answer.sdp });
+        switched();
+      } catch (error) {
+        warn('answer the video offer')(error);
+        await abandonSwitch('failed', 'fail');
+      }
+    };
+
+    /** The person who asked: the answer has come. */
+    const applyVideoAnswer = async (sdp: string) => {
+      progress.handledAnswer = true;
+      if (upgradeTimer) clearTimeout(upgradeTimer);
+      upgradeTimer = null;
+      try {
+        await pc!.setRemoteDescription(new WebRTC.RTCSessionDescription({ type: 'answer', sdp }));
+        if (disposed || finished) return;
+        switched();
+      } catch (error) {
+        warn('apply the video answer')(error);
+        await abandonSwitch('failed', 'fail');
+      }
+    };
+
+    /** The other person asked and I said yes: open my camera first, so that "yes" always has video behind it. */
+    const agreeToSwitch = async (id: string) => {
+      progress.accepted = true;
+      setVideoStage('switching');
+      const camera = await openCameraTrack();
+      if (finished || disposed || !upgradeBusy) {
+        camera?.stop();
+        return;
+      }
+      if (!camera) {
+        declineUpgrade(id).catch(warn('decline the video switch'));
+        resetUpgrade();
+        showNotice('camera-denied');
+        return;
+      }
+      pendingCamera = camera;
+      try {
+        await acceptUpgrade(id);
+      } catch (error) {
+        warn('agree to the video switch')(error);
+        await abandonSwitch('failed', null);
+        return;
+      }
+      // If the offer never comes (the other phone lost its connection), stop waiting.
+      offerTimer = setTimeout(() => {
+        if (!progress.handledOffer) void abandonSwitch('failed', 'fail');
+      }, OFFER_WAIT_MS);
+    };
+
+    /** Called with the request document, now and on every change. */
+    const onUpgradeChanged = (id: string, request: UpgradeRequest | null) => {
+      if (finished || disposed) return;
+      latestUpgrade = request;
+      const step = nextUpgradeStep(request, self.uid, progress, Date.now());
+      switch (step.kind) {
+        case 'ask':
+          progress.seen = true;
+          // A browser has no prompt, and a video call has nothing to switch: answer "not now" so the other person is not left waiting.
+          if (Platform.OS === 'web' || isVideoNow || upgradeBusy) {
+            declineUpgrade(id).catch(warn('decline the video switch'));
+            return;
+          }
+          upgradeBusy = true;
+          iAsked = false;
+          setVideoStage('incoming');
+          return;
+        case 'send-offer':
+          void sendVideoOffer(id);
+          return;
+        case 'answer-offer':
+          void answerVideoOffer(id, step.sdp);
+          return;
+        case 'apply-answer':
+          void applyVideoAnswer(step.sdp);
+          return;
+        case 'ended': {
+          const mine = iAsked;
+          const kind: UpgradeNoticeKind | null =
+            step.outcome === 'declined' ? (mine ? 'declined' : null) : step.outcome === 'cancelled' ? (mine ? null : 'cancelled') : 'failed';
+          void abandonSwitch(kind, null);
+          return;
+        }
+        default:
+          return;
+      }
+    };
+
+    // ---------- sharing the screen ----------
+
+    const stopSharing = async () => {
+      const current = capture;
+      if (!current) return;
+      capture = null;
+      const sender = shareSender;
+      shareSender = null;
+      const camera = stream?.getVideoTracks()[0];
+      if (sender && camera) {
+        try {
+          await sender.replaceTrack(camera); // the camera picture goes back out
+        } catch (error) {
+          warn('restore the camera')(error);
+        }
+      }
+      current.release();
+      sharingNow = false;
+      setSharing(false);
+      shareMediaState();
     };
 
     // ---------- starting ----------
@@ -521,6 +874,80 @@ export function useCallSession({ callId, outgoing, me }: Params) {
         lastStatus = 'ended';
         finish('moved', target);
       },
+      requestVideo: async () => {
+        const id = activeCallId;
+        if (finished || !pc || !id || lastStatus !== 'accepted' || upgradeBusy || isVideoNow) return;
+        upgradeBusy = true;
+        iAsked = true;
+        progress = { ...FRESH_PROGRESS, seen: true };
+        setVideoStage('asking');
+        upgradeTimer = setTimeout(() => {
+          if (upgradeBusy && iAsked) void abandonSwitch('timeout', 'cancel');
+        }, UPGRADE_TIMEOUT_MS);
+        try {
+          await requestUpgrade(id, self.uid);
+        } catch (error) {
+          warn('ask for video')(error);
+          if (!(upgradeBusy && iAsked)) return;
+          resetUpgrade();
+          // Refused because the other person asked at the same moment: show their request instead of an error.
+          if (latestUpgrade && latestUpgrade.status === 'requested' && latestUpgrade.from !== self.uid) onUpgradeChanged(id, latestUpgrade);
+          else showNotice('failed');
+        }
+      },
+      answerVideo: (accept: boolean) => {
+        const id = activeCallId;
+        if (finished || !id || !upgradeBusy || iAsked || !progress.seen || progress.accepted) return;
+        if (accept) {
+          void agreeToSwitch(id);
+        } else {
+          declineUpgrade(id).catch(warn('decline the video switch'));
+          resetUpgrade();
+        }
+      },
+      cancelVideoRequest: () => {
+        if (!upgradeBusy || !iAsked || progress.offerSent) return;
+        void abandonSwitch(null, 'cancel');
+      },
+      startShare: async () => {
+        if (finished || !pc || capture || shareBusy || !isVideoNow) return;
+        const camera = stream?.getVideoTracks()[0];
+        const sender = camera ? ((pc.getSenders() as unknown as Sender[]).find((s) => s.track?.id === camera.id) ?? null) : null;
+        if (!sender) {
+          showText(shareFailureText('failed'));
+          return;
+        }
+        shareBusy = true;
+        const result = await captureScreen();
+        shareBusy = false;
+        if (!result.ok) {
+          showText(shareFailureText(result.failure));
+          return;
+        }
+        if (disposed || finished) {
+          result.capture.release();
+          return;
+        }
+        try {
+          await sender.replaceTrack(result.capture.track);
+        } catch (error) {
+          warn('send the screen')(error);
+        }
+        // replaceTrack reports a failure by leaving the old track in place instead of throwing, so look.
+        if (sender.track !== result.capture.track || finished || disposed) {
+          result.capture.release();
+          showText(shareFailureText(classifyShareError(null)));
+          return;
+        }
+        capture = result.capture;
+        shareSender = sender;
+        sharingNow = true;
+        setSharing(true);
+        shareMediaState();
+        // The person pressed "Stop" on Android's sharing notification: put the camera back.
+        result.capture.onEnded(() => void stopSharing());
+      },
+      stopShare: () => void stopSharing(),
       switchCamera: () => {
         const track = stream?.getVideoTracks()[0];
         if (!track) return;
@@ -571,6 +998,27 @@ export function useCallSession({ callId, outgoing, me }: Params) {
     (conversationId: string) => controlsRef.current?.moveToGroup(conversationId) ?? Promise.resolve(),
     []
   );
+  const requestVideo = useCallback(() => controlsRef.current?.requestVideo(), []);
+  const answerVideo = useCallback((accept: boolean) => controlsRef.current?.answerVideo(accept), []);
+  const cancelVideoRequest = useCallback(() => controlsRef.current?.cancelVideoRequest(), []);
+  const startShare = useCallback(() => controlsRef.current?.startShare(), []);
+  const stopShare = useCallback(() => controlsRef.current?.stopShare(), []);
+
+  // A notice clears itself.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice((current) => (current?.id === notice.id ? null : current)), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  // The call's type as it is now: what it started as, or video once it has been switched.
+  const isVideo = upgraded || (outgoing?.type ?? call?.type) === 'video';
+  const connected = phase === 'connected';
+  // The browser screens have no button or prompt for these, so they are never offered there.
+  const canSwitchToVideo =
+    Platform.OS !== 'web' &&
+    canRequestVideo({ supported: getWebRTC() !== null, connected, reconnecting, isVideo, busy: videoStage !== 'idle' });
+  const canShare = canShareScreen({ supported: isScreenCaptureAvailable(), isVideo, connected, reconnecting });
 
   return {
     phase,
@@ -582,8 +1030,10 @@ export function useCallSession({ callId, outgoing, me }: Params) {
     remoteStream,
     muted,
     cameraOff,
-    remoteCameraOff: remoteMedia.cameraOff,
+    // A phone sharing its screen is not "camera off", even if its own camera happens to be.
+    remoteCameraOff: remoteMedia.cameraOff && !remoteMedia.sharing,
     remoteMuted: remoteMedia.muted,
+    remoteSharing: remoteMedia.sharing === true,
     frontCamera,
     audioRoute,
     reconnecting,
@@ -594,5 +1044,17 @@ export function useCallSession({ callId, outgoing, me }: Params) {
     switchCamera,
     toggleSpeaker,
     moveToGroup,
+    isVideo,
+    videoStage,
+    canSwitchToVideo,
+    requestVideo,
+    answerVideo,
+    cancelVideoRequest,
+    sharing,
+    canShare,
+    startShare,
+    stopShare,
+    notice: notice?.text ?? null,
+    mediaKey,
   };
 }
