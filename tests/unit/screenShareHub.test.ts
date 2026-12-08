@@ -189,7 +189,23 @@ describe('sharing a screen', () => {
     ann.next = 'cancel';
     await ann.hub.startSharing();
     assert.equal(ann.hub.getState().sharing, false);
-    assert.match(ann.hub.getState().notice?.text ?? '', /cancelled or is blocked/);
+    assert.match(ann.hub.getState().notice?.text ?? '', /did not start/);
+  });
+
+  it('names a refusal by the browser (blocked, or cancelled in the picker) in what it says', async () => {
+    const hub = createShareHub<FakeStream>({
+      rules,
+      supported: () => true,
+      capture: async () => {
+        throw Object.assign(new Error('x'), { name: 'NotAllowedError' });
+      },
+      release: () => {},
+    });
+    const link: ShareLink<FakeStream> = { isOpen: () => true, send: () => true, addStream: () => ({}), removeStream: () => {} };
+    hub.addLink('p', 'Pat', link);
+    hub.handleMessage('p', { t: 'hi' });
+    await hub.startSharing();
+    assert.match(hub.getState().notice?.text ?? '', /cancelled, or this browser or page is not allowed/);
   });
 
   it('cannot start before a connection can carry it, and starts to share with one that opens later', async () => {
@@ -446,5 +462,104 @@ describe('taking control', () => {
     const { ann } = await shared();
     ann.hub.askControl();
     assert.equal(ann.hub.getState().control.kind, 'none');
+  });
+});
+
+describe('a person whose SYPH has no screen sharing', () => {
+  /** A connection that reports itself open (as a negotiated channel does) but whose other end has nothing listening. */
+  function deafLink(sent: ShareMessage[] = []): ShareLink<FakeStream> {
+    return { isOpen: () => true, send: (message) => (sent.push(message), true), addStream: () => ({}), removeStream: () => {} };
+  }
+
+  it('is not offered a screen until it has said hello, however open the channel is', () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    const ann = person('screen-1');
+    const sent: ShareMessage[] = [];
+    ann.hub.addLink('ben', 'Ben', deafLink(sent));
+    ann.hub.linkOpened('ben');
+    assert.equal(ann.hub.getState().canShare, false);
+    assert.deepEqual(sent, [{ t: 'hi' }]);
+  });
+
+  it('keeps saying hello, a limited number of times, in case the first was lost', () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    const ann = person('screen-1');
+    const sent: ShareMessage[] = [];
+    ann.hub.addLink('ben', 'Ben', deafLink(sent));
+    ann.hub.linkOpened('ben');
+    for (let second = 0; second < 5; second += 1) mock.timers.tick(1000);
+    assert.equal(sent.filter((m) => m.t === 'hi').length, 6);
+    for (let second = 0; second < 120; second += 1) mock.timers.tick(1000);
+    assert.ok(sent.length <= 32, `sent ${sent.length}`);
+  });
+
+  it('can share once it does say hello, and answers a hello once', () => {
+    const ann = person('screen-1');
+    const sent: ShareMessage[] = [];
+    ann.hub.addLink('ben', 'Ben', deafLink(sent));
+    ann.hub.linkOpened('ben');
+    ann.hub.handleMessage('ben', { t: 'hi' });
+    assert.equal(ann.hub.getState().canShare, true);
+    ann.hub.handleMessage('ben', { t: 'hi' });
+    assert.equal(sent.filter((m) => m.t === 'hi').length, 2); // the first of its own, and one answer
+  });
+
+  it('shows my screen to the ones who have the feature only', async () => {
+    const ann = person('screen-1');
+    const ben = person('x');
+    connect(ann, 'ben', ben, 'ann');
+    const sentToCat: ShareMessage[] = [];
+    ann.hub.addLink('cat', 'Cat', deafLink(sentToCat));
+    ann.hub.linkOpened('cat');
+    await ann.hub.startSharing();
+    assert.equal(ben.hub.getState().remote?.stream.id, 'screen-1');
+    assert.equal(sentToCat.some((m) => m.t === 'share'), false);
+  });
+});
+
+describe('knowing that the screen arrived', () => {
+  it('has the viewer confirm when the picture is showing', async () => {
+    const ann = person('screen-1');
+    const ben = person('x');
+    const wire = connect(ann, 'ben', ben, 'ann');
+    await ann.hub.startSharing();
+    assert.ok(wire.log.some((entry) => entry.from === 'b' && entry.message.t === 'seen'));
+    assert.equal(ann.hub.getState().notice, null);
+  });
+
+  it('tells the sharer, after a while, when the other side never shows it', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    const ann = person('screen-1');
+    // Someone who answers hello but shows nothing (an old build would not even do that; this is a screen that fails to arrive).
+    const link: ShareLink<FakeStream> = { isOpen: () => true, send: () => true, addStream: () => ({}), removeStream: () => {} };
+    ann.hub.addLink('ben', 'Ben', link);
+    ann.hub.linkOpened('ben');
+    ann.hub.handleMessage('ben', { t: 'hi' });
+    await ann.hub.startSharing();
+    assert.equal(ann.hub.getState().notice, null);
+    mock.timers.tick(10001);
+    assert.match(ann.hub.getState().notice?.text ?? '', /Ben has not received your screen/);
+  });
+
+  it('says nothing once it has been confirmed, or once sharing has stopped', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    const ann = person('screen-1');
+    const link: ShareLink<FakeStream> = { isOpen: () => true, send: () => true, addStream: () => ({}), removeStream: () => {} };
+    ann.hub.addLink('ben', 'Ben', link);
+    ann.hub.linkOpened('ben');
+    ann.hub.handleMessage('ben', { t: 'hi' });
+    await ann.hub.startSharing();
+    ann.hub.handleMessage('ben', { t: 'seen', id: 'screen-1' });
+    mock.timers.tick(20000);
+    assert.equal(ann.hub.getState().notice, null);
+
+    const cat = person('screen-2');
+    cat.hub.addLink('dan', 'Dan', link);
+    cat.hub.linkOpened('dan');
+    cat.hub.handleMessage('dan', { t: 'hi' });
+    await cat.hub.startSharing();
+    cat.hub.stopSharing();
+    mock.timers.tick(20000);
+    assert.equal(cat.hub.getState().notice, null);
   });
 });

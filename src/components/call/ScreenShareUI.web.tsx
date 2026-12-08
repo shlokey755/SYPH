@@ -42,6 +42,9 @@ export function RemoteScreen({ style }: { style?: object }) {
   const box = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0, vw: 0, vh: 0 });
+  // Whether a picture is on the screen yet, and whether the browser refused to start it without a click.
+  const [showing, setShowing] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const controlling = share.control.kind === 'controlling';
 
   // Typing goes to the shared page as soon as control is given, without another click.
@@ -51,7 +54,21 @@ export function RemoteScreen({ style }: { style?: object }) {
 
   useEffect(() => {
     const element = video.current;
-    if (element) element.srcObject = remote?.stream ?? null;
+    setShowing(false);
+    setBlocked(false);
+    if (!element) return;
+    element.srcObject = remote?.stream ?? null;
+    const update = () => setShowing(element.videoWidth > 0);
+    element.addEventListener('playing', update);
+    element.addEventListener('loadeddata', update);
+    element.addEventListener('resize', update);
+    void element.play().catch(() => setBlocked(true));
+    update();
+    return () => {
+      element.removeEventListener('playing', update);
+      element.removeEventListener('loadeddata', update);
+      element.removeEventListener('resize', update);
+    };
   }, [remote?.stream]);
 
   // The size of the box and of the picture, for turning a position in the box into a position in the picture.
@@ -119,7 +136,7 @@ export function RemoteScreen({ style }: { style?: object }) {
   if (share.control.kind === 'controlling') bar = strip(`You are controlling ${remote.name}'s screen. Click a field, then type.`, screenShare.endControl, 'Release control');
   else if (share.control.kind === 'asking') bar = strip(`${remote.name}'s screen`, null, 'Waiting for them to allow…');
   else if (remote.controllable) bar = strip(`${remote.name}'s screen`, screenShare.askControl, 'Ask to control');
-  else bar = strip(`${remote.name}'s screen`, null, 'View only');
+  else bar = strip(`${remote.name}'s screen`, null, `View only: control works when ${remote.name} shares the SYPH tab itself, not a window or the whole screen`);
 
   return (
     <View style={[{ flex: 1, alignSelf: 'stretch', minHeight: 0 }, style]}>
@@ -154,6 +171,14 @@ export function RemoteScreen({ style }: { style?: object }) {
             muted
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }}
           />
+          {showing ? null : (
+            <div
+              onClick={() => void video.current?.play().then(() => setBlocked(false)).catch(() => {})}
+              style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: c.gilt, fontSize: 18, textAlign: 'center', padding: 16, cursor: blocked ? 'pointer' : 'default' }}
+            >
+              {blocked ? 'Click to show the screen' : `Waiting for ${remote.name}'s picture…`}
+            </div>
+          )}
         </div>
       </div>
     </View>
@@ -169,6 +194,21 @@ const button = (c: { brass: string; paper: string; ink: string }, strong = false
   color: c.ink,
   fontSize: 14,
 });
+
+/** A small live picture of what I am sharing, so I can see that it is going out. */
+function SharePreview({ stream }: { stream: MediaStream }) {
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const element = video.current;
+    if (!element) return;
+    element.srcObject = stream;
+    void element.play().catch(() => {});
+    return () => {
+      element.srcObject = null;
+    };
+  }, [stream]);
+  return <video ref={video} autoPlay muted playsInline style={{ width: 96, height: 54, objectFit: 'contain', background: '#000', borderRadius: 3, flex: 'none' }} />;
+}
 
 /** The bar on the sharer's page: that they are sharing, a request to control, and who is controlling. Also short notices. */
 export function ShareBanner() {
@@ -221,6 +261,7 @@ export function ShareBanner() {
       row(
         'sharing',
         <>
+          {share.localStream ? <SharePreview stream={share.localStream} /> : null}
           <span>{share.controllable ? 'You are sharing this tab' : 'You are sharing your screen (view only)'}</span>
           <button type="button" style={button(c)} onClick={screenShare.stop}>Stop sharing</button>
         </>

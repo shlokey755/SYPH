@@ -106,6 +106,15 @@ describe('parseShareMessage', () => {
   });
 });
 
+describe('hello and seen', () => {
+  it('parses both', () => {
+    assert.deepEqual(parseShareMessage('{"t":"hi","x":1}'), { t: 'hi' });
+    assert.deepEqual(parseShareMessage('{"t":"seen","id":"abc"}'), { t: 'seen', id: 'abc' });
+    assert.equal(parseShareMessage('{"t":"seen"}'), null);
+    assert.equal(parseShareMessage('{"t":"seen","id":""}'), null);
+  });
+});
+
 describe('keys', () => {
   it('accepts typed characters and the named keys', () => {
     for (const key of ['a', 'Z', '7', ' ', '€', '😀', 'Enter', 'Backspace', 'Delete', 'Tab', 'Escape', 'ArrowLeft', 'ArrowDown', 'Home', 'End']) {

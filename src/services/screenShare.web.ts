@@ -71,10 +71,24 @@ async function capture(): Promise<Capture<MediaStream>> {
   }
   track.contentHint = 'detail'; // text stays sharp, motion may stutter
 
+  // Control is offered only when the picked surface is this very tab. The browser fills the handle in a moment after the picture
+  // starts, so it is asked again for a short while before giving up (a window or the whole screen never has this page's handle).
+  const isThisTab = (): boolean => {
+    try {
+      return track.getCaptureHandle?.()?.handle === handle;
+    } catch {
+      return false;
+    }
+  };
   let controllable = false;
   try {
     const surface = (track.getSettings() as { displaySurface?: string }).displaySurface;
-    controllable = surface === 'browser' && track.getCaptureHandle?.()?.handle === handle;
+    if (surface === 'browser' && typeof track.getCaptureHandle === 'function') {
+      for (let attempt = 0; attempt < 8 && !controllable; attempt += 1) {
+        controllable = isThisTab();
+        if (!controllable) await new Promise((resolve) => setTimeout(resolve, 200));
+      }
+    }
   } catch {
     controllable = false;
   }
