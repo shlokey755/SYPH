@@ -30,10 +30,12 @@ import { CallType } from '../../types';
 import { routeIcon, routeLabel } from '../../utils/audioRoute';
 import { formatCallClock } from '../../utils/call';
 import { ACTIVE_CALL_ID, CALL_ROUTE } from '../../utils/callBackground';
-import { groupEndReasonText, gridLayout, participantCountLabel, tileMode } from '../../utils/groupCall';
+import { groupEndReasonText, participantCountLabel, tileMode, tileSize } from '../../utils/groupCall';
 
 /** How long the "You left the call" line stays up before the screen closes by itself. */
 const CLOSE_DELAY_MS = 1500;
+/** Space left and right of the video grid. The tiles are sized to what is left between. */
+const GRID_SIDE_PADDING = 4;
 
 export default function GroupCallScreen() {
   const params = useLocalSearchParams<{ id: string; conversationId?: string; type?: string }>();
@@ -137,9 +139,7 @@ function GroupCallView({
 
   const others = session.participants;
   const tileCount = others.length + 1; // yourself included
-  const { columns, rows } = gridLayout(tileCount);
-  const tileWidth = Math.floor(grid.width / columns);
-  const tileHeight = Math.floor(grid.height / rows);
+  const { width: tileWidth, height: tileHeight } = tileSize(grid, tileCount, GRID_SIDE_PADDING);
 
   const hasVideo = (stream: { getVideoTracks: () => unknown[] } | null) => !!stream && stream.getVideoTracks().length > 0;
 
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: 4, paddingHorizontal: 24, paddingBottom: 8 },
   title: { fontSize: 20, fontWeight: '600', maxWidth: 320 },
   status: { fontSize: 14 },
-  grid: { flex: 1, paddingHorizontal: 4 },
+  grid: { flex: 1, paddingHorizontal: GRID_SIDE_PADDING },
   tiles: { flexDirection: 'row', flexWrap: 'wrap' },
   controls: {
     flexDirection: 'row',
