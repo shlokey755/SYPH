@@ -16,6 +16,7 @@ import {
   Text,
   View
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { themeList, useTheme } from '../../hooks/themeContext';
 import { useToast } from '../../hooks/toastNotifications';
 import { useAuth } from '../../hooks/useAuth';
@@ -33,7 +34,11 @@ import { NameSection } from '../../components/profile/NameSection';
 import { isPushSupported, registerForPush } from '../../services/pushService';
 import { MotionInput } from '../../components/MotionInput';
 
+/** Where the "My Profile" heading rests, measured from the top of the screen. */
+const HEADING_TOP = 50;
+
 export default function MeTab() {
+  const insets = useSafeAreaInsets();
   const { currentUser, logout, refreshCurrentUser } = useAuth();
   const { profile, canChangeUsername, timeUntilCanChange, updateUsername, patchProfile } =
     useUserProfile(currentUser?.uid);
@@ -115,185 +120,187 @@ export default function MeTab() {
     );
   }
 
+  // The status bar's strip stays outside the scroll view, so scrolled text cannot run under the clock.
   return (
-    <ScrollView style={[styles.container, { backgroundColor: themeColors.background }]}>
-      <View style={[styles.header, { borderBottomColor: themeColors.border }]}>
-        <Text style={[styles.headerTitle, { color: themeColors.text }]}>My Profile</Text>
-      </View>
-
-      {/* Avatar: initial only (no photos, the app has no file storage) */}
-      <View style={[styles.section, styles.photoSection]}>
-        <Shaped group="avatars" style={[styles.photo, styles.photoPlaceholder, { backgroundColor: themeColors.accent }]}>
-          <Text style={[styles.photoInitial, { color: themeColors.buttonText }]}>
-            {(profile?.username?.[0] ?? '?').toUpperCase()}
-          </Text>
-        </Shaped>
-      </View>
-
-      {/* Name Section (optional display name, FR-02) */}
-      <NameSection
-        uid={currentUser!.uid}
-        username={profile.username}
-        savedName={profile.displayName ?? ''}
-        onSaved={(name) => {
-          patchProfile({ displayName: name });
-          void refreshCurrentUser();
-        }}
-      />
-
-      {/* Username Section */}
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: themeColors.subText }]}>Username</Text>
-        <Shaped group="fields" style={[styles.usernameDisplay, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
-          <Text style={[styles.currentUsername, { color: themeColors.accent }]}>
-            @{profile?.username || 'User'}
-          </Text>
-        </Shaped>
-
-        <Shaped group="fields" focus style={[styles.input, { backgroundColor: themeColors.inputBg, borderColor: themeColors.border }]}>
-          <MotionInput
-            style={[styles.inputText, { color: themeColors.text }]}
-            placeholder="New username"
-            placeholderTextColor={themeColors.subText}
-            value={newUsername}
-            onChangeText={setNewUsername}
-            autoCapitalize="none"
-            editable={!isChangingUsername}
-          />
-        </Shaped>
-
-        {!canChangeUsername && (
-          <Shaped group="cards" style={styles.warningBox}>
-            <Ionicons name="alert-circle" size={16} color="#FFC107" />
-            <View style={styles.warningContent}>
-              <Text style={styles.warningTitle}>Try Again Tomorrow</Text>
-              <Text style={styles.warningText}>{timeUntilCanChange}</Text>
-            </View>
-          </Shaped>
-        )}
-
-        <ShapedPressable
-          group="buttons"
-          style={({ pressed }) => [
-            styles.button,
-            { backgroundColor: themeColors.accent },
-            { opacity: pressed ? 0.6 : 1 },
-            (!canChangeUsername || isChangingUsername) && { opacity: 0.6 },
-          ]}
-          onPress={handleChangeUsername}
-          disabled={!canChangeUsername || isChangingUsername}
-        >
-          <Text style={[styles.buttonText, { color: themeColors.buttonText }]}>
-            {isChangingUsername ? 'Updating...' : 'Change Username (1x per day)'}
-          </Text>
-        </ShapedPressable>
-      </View>
-
-      {/* Sign-in email (FR-01) */}
-      <AccountEmailSection />
-
-      {/* App update: active only when a new update arrives */}
-      <UpdateSection />
-
-      {/* Notifications Section */}
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: themeColors.subText }]}>Notifications</Text>
-        <Shaped group="cards" style={[styles.switchRow, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.switchLabel, { color: themeColors.text }]}>Mute all messages</Text>
-            <Text style={{ color: themeColors.subText, fontSize: 12 }}>
-              Silences message alerts, and call alerts while SYPH is closed. To mute one chat, use the bell in its header.
-            </Text>
-            {!isPushSupported() && (
-              <Text style={{ color: themeColors.subText, fontSize: 12, marginTop: 4 }}>
-                Alerts while the app is closed need an installed build; in Expo Go you get in-app alerts only.
-              </Text>
-            )}
-          </View>
-          {/* The stored setting is "notifications enabled", so the switch shows the opposite: on means muted. */}
-          <Switch
-            value={!settings.notificationsEnabled}
-            onValueChange={(muted) => handleToggleNotifications(!muted)}
-            trackColor={{ true: themeColors.accent, false: themeColors.border }}
-          />
-        </Shaped>
-      </View>
-
-      {/* Ringtone, message tone and vibration */}
-      <SoundsSection />
-
-      {/* Theme Options Section */}
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: themeColors.subText }]}>Theme</Text>
-        <View style={styles.themeContainer}>
-          {themeList.map((item) => {
-            const isSelected = selectedTheme === item.id;
-            return (
-              <ShapedPressable
-                key={item.id}
-                group="cards"
-                style={[
-                  styles.themeOption,
-                  { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border },
-                  isSelected && { borderColor: themeColors.accent, borderWidth: 2 },
-                ]}
-                onPress={() => setTheme(item.id)}
-              >
-                <View style={styles.themePreview}>
-                  <View style={[styles.colorBadge, { backgroundColor: item.colors.background, borderWidth: 1, borderColor: item.colors.border }]} />
-                  <View style={[styles.colorBadge, { backgroundColor: item.colors.accent }]} />
-                </View>
-                <Text style={[styles.themeLabel, { color: themeColors.subText }, isSelected && { color: themeColors.text, fontWeight: '600' }]}>
-                  {item.label}
-                </Text>
-                {isSelected && (
-                  <Ionicons name="checkmark-circle" size={18} color={themeColors.accent} style={styles.checkIcon} />
-                )}
-              </ShapedPressable>
-            );
-          })}
+    <View style={[styles.container, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+      <ScrollView contentContainerStyle={{ paddingTop: Math.max(0, HEADING_TOP - insets.top) }}>
+        <View style={[styles.header, { borderBottomColor: themeColors.border }]}>
+          <Text style={[styles.headerTitle, { color: themeColors.text }]}>My Profile</Text>
         </View>
-      </View>
 
-      {/* Colour wheel: one hue over the theme, and the launcher icon to match */}
-      <AccentSection />
+        {/* Avatar: initial only (no photos, the app has no file storage) */}
+        <View style={[styles.section, styles.photoSection]}>
+          <Shaped group="avatars" style={[styles.photo, styles.photoPlaceholder, { backgroundColor: themeColors.accent }]}>
+            <Text style={[styles.photoInitial, { color: themeColors.buttonText }]}>
+              {(profile?.username?.[0] ?? '?').toUpperCase()}
+            </Text>
+          </Shaped>
+        </View>
 
-      {/* Silhouettes and Edges & angles: the outline of avatars, bubbles, buttons, fields, cards and badges */}
-      <SilhouettesSection />
-      <EdgesSection />
+        {/* Name Section (optional display name, FR-02) */}
+        <NameSection
+          uid={currentUser!.uid}
+          username={profile.username}
+          savedName={profile.displayName ?? ''}
+          onSaved={(name) => {
+            patchProfile({ displayName: name });
+            void refreshCurrentUser();
+          }}
+        />
 
-      {/* Animations (v4.0): how SYPH moves, or Off to remove every animation */}
-      <MotionSection />
+        {/* Username Section */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: themeColors.subText }]}>Username</Text>
+          <Shaped group="fields" style={[styles.usernameDisplay, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
+            <Text style={[styles.currentUsername, { color: themeColors.accent }]}>
+              @{profile?.username || 'User'}
+            </Text>
+          </Shaped>
 
-      {/* Logout Section */}
-      <View style={styles.section}>
-        <ShapedPressable
-          group="buttons"
-          style={({ pressed }) => [
-            styles.logoutButton,
-            { backgroundColor: themeColors.cardBackground, borderColor: themeColors.danger, opacity: pressed ? 0.6 : 1 },
-          ]}
-          onPress={handleLogout}
-        >
-          <Ionicons name="log-out" size={20} color={themeColors.danger} />
-          <Text style={[styles.logoutText, { color: themeColors.danger }]}>Logout</Text>
-        </ShapedPressable>
-      </View>
+          <Shaped group="fields" focus style={[styles.input, { backgroundColor: themeColors.inputBg, borderColor: themeColors.border }]}>
+            <MotionInput
+              style={[styles.inputText, { color: themeColors.text }]}
+              placeholder="New username"
+              placeholderTextColor={themeColors.subText}
+              value={newUsername}
+              onChangeText={setNewUsername}
+              autoCapitalize="none"
+              editable={!isChangingUsername}
+            />
+          </Shaped>
 
-      {/* Credit required by the licence of the animated emoji (CC BY 4.0) */}
-      <Text style={[styles.credit, { color: themeColors.subText }]}>
-        Animated emoji: Noto Emoji Animation by Google, licensed CC BY 4.0
-      </Text>
+          {!canChangeUsername && (
+            <Shaped group="cards" style={styles.warningBox}>
+              <Ionicons name="alert-circle" size={16} color="#FFC107" />
+              <View style={styles.warningContent}>
+                <Text style={styles.warningTitle}>Try Again Tomorrow</Text>
+                <Text style={styles.warningText}>{timeUntilCanChange}</Text>
+              </View>
+            </Shaped>
+          )}
 
-      <View style={styles.spacer} />
-    </ScrollView>
+          <ShapedPressable
+            group="buttons"
+            style={({ pressed }) => [
+              styles.button,
+              { backgroundColor: themeColors.accent },
+              { opacity: pressed ? 0.6 : 1 },
+              (!canChangeUsername || isChangingUsername) && { opacity: 0.6 },
+            ]}
+            onPress={handleChangeUsername}
+            disabled={!canChangeUsername || isChangingUsername}
+          >
+            <Text style={[styles.buttonText, { color: themeColors.buttonText }]}>
+              {isChangingUsername ? 'Updating...' : 'Change Username (1x per day)'}
+            </Text>
+          </ShapedPressable>
+        </View>
+
+        {/* Sign-in email (FR-01) */}
+        <AccountEmailSection />
+
+        {/* App update: active only when a new update arrives */}
+        <UpdateSection />
+
+        {/* Notifications Section */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: themeColors.subText }]}>Notifications</Text>
+          <Shaped group="cards" style={[styles.switchRow, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.switchLabel, { color: themeColors.text }]}>Mute all messages</Text>
+              <Text style={{ color: themeColors.subText, fontSize: 12 }}>
+                Silences message alerts, and call alerts while SYPH is closed. To mute one chat, use the bell in its header.
+              </Text>
+              {!isPushSupported() && (
+                <Text style={{ color: themeColors.subText, fontSize: 12, marginTop: 4 }}>
+                  Alerts while the app is closed need an installed build; in Expo Go you get in-app alerts only.
+                </Text>
+              )}
+            </View>
+            {/* The stored setting is "notifications enabled", so the switch shows the opposite: on means muted. */}
+            <Switch
+              value={!settings.notificationsEnabled}
+              onValueChange={(muted) => handleToggleNotifications(!muted)}
+              trackColor={{ true: themeColors.accent, false: themeColors.border }}
+            />
+          </Shaped>
+        </View>
+
+        {/* Ringtone, message tone and vibration */}
+        <SoundsSection />
+
+        {/* Theme Options Section */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: themeColors.subText }]}>Theme</Text>
+          <View style={styles.themeContainer}>
+            {themeList.map((item) => {
+              const isSelected = selectedTheme === item.id;
+              return (
+                <ShapedPressable
+                  key={item.id}
+                  group="cards"
+                  style={[
+                    styles.themeOption,
+                    { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border },
+                    isSelected && { borderColor: themeColors.accent, borderWidth: 2 },
+                  ]}
+                  onPress={() => setTheme(item.id)}
+                >
+                  <View style={styles.themePreview}>
+                    <View style={[styles.colorBadge, { backgroundColor: item.colors.background, borderWidth: 1, borderColor: item.colors.border }]} />
+                    <View style={[styles.colorBadge, { backgroundColor: item.colors.accent }]} />
+                  </View>
+                  <Text style={[styles.themeLabel, { color: themeColors.subText }, isSelected && { color: themeColors.text, fontWeight: '600' }]}>
+                    {item.label}
+                  </Text>
+                  {isSelected && (
+                    <Ionicons name="checkmark-circle" size={18} color={themeColors.accent} style={styles.checkIcon} />
+                  )}
+                </ShapedPressable>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* Colour wheel: one hue over the theme, and the launcher icon to match */}
+        <AccentSection />
+
+        {/* Silhouettes and Edges & angles: the outline of avatars, bubbles, buttons, fields, cards and badges */}
+        <SilhouettesSection />
+        <EdgesSection />
+
+        {/* Animations (v4.0): how SYPH moves, or Off to remove every animation */}
+        <MotionSection />
+
+        {/* Logout Section */}
+        <View style={styles.section}>
+          <ShapedPressable
+            group="buttons"
+            style={({ pressed }) => [
+              styles.logoutButton,
+              { backgroundColor: themeColors.cardBackground, borderColor: themeColors.danger, opacity: pressed ? 0.6 : 1 },
+            ]}
+            onPress={handleLogout}
+          >
+            <Ionicons name="log-out" size={20} color={themeColors.danger} />
+            <Text style={[styles.logoutText, { color: themeColors.danger }]}>Logout</Text>
+          </ShapedPressable>
+        </View>
+
+        {/* Credit required by the licence of the animated emoji (CC BY 4.0) */}
+        <Text style={[styles.credit, { color: themeColors.subText }]}>
+          Animated emoji: Noto Emoji Animation by Google, licensed CC BY 4.0
+        </Text>
+
+        <View style={styles.spacer} />
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: 50,
   },
   header: {
     paddingHorizontal: 15,
