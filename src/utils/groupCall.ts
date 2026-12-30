@@ -123,6 +123,22 @@ export function gridLayout(count: number): { columns: number; rows: number } {
   return { columns, rows: Math.ceil(n / columns) };
 }
 
+/**
+ * The size of each tile. `area` is the measured grid view, whose width still includes `sidePadding` on both sides: it
+ * comes off first, or two tiles are wider than their row and every tile wraps into one column.
+ */
+export function tileSize(
+  area: { width: number; height: number },
+  count: number,
+  sidePadding: number
+): { width: number; height: number } {
+  const { columns, rows } = gridLayout(count);
+  return {
+    width: Math.max(0, Math.floor((area.width - sidePadding * 2) / columns)),
+    height: Math.floor(area.height / rows),
+  };
+}
+
 export type GroupEndReason = 'left' | 'permission' | 'unsupported' | 'full' | 'failed';
 
 /** The line shown on the call screen once the call is over. */

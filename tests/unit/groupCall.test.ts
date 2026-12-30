@@ -14,6 +14,7 @@ import {
   participantCountLabel,
   shouldRing,
   tileMode,
+  tileSize,
   type PeerDoc,
 } from '../../src/utils/groupCall.ts';
 
@@ -139,6 +140,19 @@ describe('layout and wording', () => {
     assert.deepEqual(gridLayout(5), { columns: 2, rows: 3 });
     assert.deepEqual(gridLayout(6), { columns: 2, rows: 3 });
     assert.deepEqual(gridLayout(0), { columns: 1, rows: 1 });
+  });
+
+  it('tiles fit inside the grid padding, so two of them share a row', () => {
+    for (const width of [320, 360, 393, 411.43, 412]) {
+      for (let count = 1; count <= MAX_PARTICIPANTS.audio; count += 1) {
+        const tile = tileSize({ width, height: 600 }, count, 4);
+        const { columns, rows } = gridLayout(count);
+        assert.ok(tile.width * columns <= width - 8, `${count} tiles across ${width}`);
+        assert.ok(tile.height * rows <= 600);
+      }
+    }
+    assert.deepEqual(tileSize({ width: 360, height: 600 }, 3, 4), { width: 176, height: 300 });
+    assert.deepEqual(tileSize({ width: 0, height: 0 }, 3, 4), { width: 0, height: 0 }); // not measured yet
   });
 
   it('headline and count label', () => {
