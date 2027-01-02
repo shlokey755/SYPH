@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { db } from '../firebaseConfig';
 import { Message } from '../types';
+import { readLocation } from '../utils/location';
 import { reuseUnchanged } from '../utils/messages';
 import { cleanReactions } from '../utils/reactions';
 
@@ -28,7 +29,7 @@ export function toMessage(docSnap: DocumentSnapshot): Message {
     type: data.type ?? 'text',
     text: data.text ?? '',
     media: data.media,
-    location: typeof data.location?.expiresAt === 'number' ? { expiresAt: data.location.expiresAt } : undefined,
+    location: readLocation(data.location),
     senderId: data.senderId ?? '',
     senderUsername: data.senderUsername ?? 'Anonymous',
     replyTo: data.replyTo,

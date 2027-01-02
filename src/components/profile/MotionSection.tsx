@@ -1,7 +1,7 @@
 /**
  * MotionSection.tsx
- * Me tab > Animations (v4.0): how SYPH moves. One animation style to pick: Standard, Fade, Slide, Slide up, Rise, Push, Zoom, Flip, or
- * Off, which removes every animation. The style applies to opening a chat or a profile, switching tabs, pop-ups and sheets, a text box
+ * Me tab > Animations (v4.0): how SYPH moves. One animation style to pick: Standard, Fade, Slide, Slide up, Rise, Push, Zoom or Flip.
+ * The style applies to opening a chat or a profile, switching tabs, pop-ups and sheets, a text box
  * being tapped (the keyboard opening), people and messages appearing, and pressing buttons. A small preview plays the chosen style at
  * once, with a text box and a button to try. State lives in services/motionStore.ts; what each style does is in utils/motionSettings.ts.
  * The phone's own "remove animations" setting always wins, and the section says so while it is on. Phone only.
@@ -34,7 +34,7 @@ export function MotionSection() {
       <View style={[styles.card, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.border }]}>
         <Text style={[styles.hint, { color: themeColors.subText }]}>
           Pick how SYPH moves: opening a chat or a profile, switching tabs, pop-ups, tapping a text box, and people and messages
-          appearing. Off removes every animation. This only changes how SYPH moves on your phone.
+          appearing. This only changes how SYPH moves on your phone.
         </Text>
         {reduced ? (
           <Text style={[styles.hint, styles.warning, { color: themeColors.danger }]}>

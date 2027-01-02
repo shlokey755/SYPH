@@ -5,7 +5,7 @@
  * `index` and the first few follow one another a moment apart.
  *
  * It plays once, when the item is first shown, with the style that plays at that moment; changing the style later does not replay
- * what is already on screen (give it a new `key` to play it again). With a `seenKey` it plays once per SYPH session. With Off, or the phone's "remove animations" setting on, or in a
+ * what is already on screen (give it a new `key` to play it again). With a `seenKey` it plays once per SYPH session. With the phone's "remove animations" setting on, or in a
  * browser, the item is simply there.
  */
 

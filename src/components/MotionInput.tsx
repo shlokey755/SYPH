@@ -4,7 +4,7 @@
  * grows a little while the text box inside it has the keyboard, or lights up with a quick fade, depending on the animation style
  * chosen in the Me tab (utils/motionSettings.ts, focusSpec). Use `MotionInput` in place of TextInput for the one inside such a box:
  * it is a plain TextInput that also tells the box when it gains and loses the keyboard. Outside a box with `focus` it is exactly
- * a TextInput. In a browser nothing moves (useMotion.web.ts is Off).
+ * a TextInput. In a browser nothing moves (useMotion.web.ts plays nothing).
  */
 
 import React, { createContext, forwardRef, useContext, useMemo, useRef } from 'react';

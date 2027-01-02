@@ -7,6 +7,8 @@
  * the other members watch that one document. Updates only run while SYPH is open on the sharer's phone.
  */
 
+import type { MessageLocation } from '../types';
+
 export const MINUTE_MS = 60_000;
 export const HOUR_MS = 60 * MINUTE_MS;
 
@@ -124,6 +126,19 @@ export interface PinPosition {
 export function buildPin(lat: number, lng: number): { expiresAt: 0; pin: true; lat: number; lng: number } | null {
   if (!isValidCoords(lat, lng)) return null;
   return { expiresAt: 0, pin: true, lat, lng };
+}
+
+/**
+ * The `location` field of a message document as the app uses it, or undefined when there is none. A pin keeps its position:
+ * without it the message reads as a live share that has already ended.
+ */
+export function readLocation(raw: unknown): MessageLocation | undefined {
+  const value = raw as Partial<MessageLocation> | null | undefined;
+  if (typeof value?.expiresAt !== 'number') return undefined;
+  if (value.pin === true && isValidCoords(value.lat, value.lng)) {
+    return { expiresAt: value.expiresAt, pin: true, lat: value.lat, lng: value.lng };
+  }
+  return { expiresAt: value.expiresAt };
 }
 
 /** The position of a pin message, or null when it is a live share (or not a valid pin). */

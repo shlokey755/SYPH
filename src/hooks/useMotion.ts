@@ -4,7 +4,7 @@
  * hooks turn the style into what one kind of part needs: how a screen opens, how a pop-up opens. The numbers and names are in
  * utils/motionSettings.ts, the stored choice in services/motionStore.ts.
  *
- * The style is Off while the phone's "remove animations" setting is on. Phone only: useMotion.web.ts has the same exports for
+ * Nothing plays ('none') while the phone's "remove animations" setting is on. Phone only: useMotion.web.ts has the same exports for
  * the browser version, where nothing moves any differently than it always did.
  */
 
@@ -14,6 +14,7 @@ import {
   DEFAULT_MOTION,
   MotionStyle,
   ModalAnimation,
+  PlayedMotion,
   StackAnimation,
   callScreenAnimation,
   modalAnimation,
@@ -29,7 +30,7 @@ export function useMotion(): MotionState & { setStyle: (style: MotionStyle) => v
 }
 
 /** Just the style that plays, for parts that only need to know how to move. */
-export function useMotionStyle(): MotionStyle {
+export function useMotionStyle(): PlayedMotion {
   return useSyncExternalStore(subscribeMotion, () => getMotion().style, () => DEFAULT_MOTION);
 }
 

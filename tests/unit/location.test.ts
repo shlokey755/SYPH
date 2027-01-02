@@ -9,12 +9,15 @@ import {
   SHARE_DURATIONS,
   STALE_AFTER_MS,
   bubbleStatus,
+  buildPin,
   describeShare,
   distanceMeters,
   formatAgo,
   formatDuration,
   isValidCoords,
   mapsUrl,
+  pinPosition,
+  readLocation,
   shouldPublish,
 } from '../../src/utils/location.ts';
 import { COPYRIGHT_URL, MAP_BASE_URL, TILE_URL, buildMapHtml, setPositionScript } from '../../src/utils/mapHtml.ts';
@@ -154,5 +157,22 @@ describe('map page', () => {
 
   it('identifies the app to the tile server', () => {
     assert.ok(MAP_BASE_URL.startsWith('https://'));
+  });
+});
+
+describe('readLocation', () => {
+  it('keeps the position of a sent pin, so it does not read as an ended live share', () => {
+    const pin = buildPin(28.61, 77.2)!;
+    assert.deepEqual(readLocation(pin), pin);
+    assert.deepEqual(pinPosition(readLocation(pin)), { lat: 28.61, lng: 77.2 });
+  });
+
+  it('keeps only the end time of a live share', () => {
+    assert.deepEqual(readLocation({ expiresAt: 5000, extra: true }), { expiresAt: 5000 });
+  });
+
+  it('is nothing for a missing or damaged field', () => {
+    for (const bad of [undefined, null, 'here', {}, { expiresAt: '5' }]) assert.equal(readLocation(bad), undefined);
+    assert.deepEqual(readLocation({ expiresAt: 0, pin: true, lat: 200, lng: 0 }), { expiresAt: 0 });
   });
 });

@@ -16,8 +16,12 @@
  * screen animation, so a screen fades). Standard changes nothing: every part keeps the animation it had before v4.0.
  */
 
-export const MOTION_STYLES = ['default', 'fade', 'slide', 'slide_up', 'rise', 'push', 'zoom', 'flip', 'none'] as const;
+export const MOTION_STYLES = ['default', 'fade', 'slide', 'slide_up', 'rise', 'push', 'zoom', 'flip'] as const;
+/** A style the person can pick. */
 export type MotionStyle = (typeof MOTION_STYLES)[number];
+/** What can play: a picked style, or nothing ('none': the phone's "remove animations" setting, or a browser). Not a choice in the app. */
+export type PlayedMotion = MotionStyle | 'none';
+export const PLAYED_MOTIONS: readonly PlayedMotion[] = [...MOTION_STYLES, 'none'];
 
 export const DEFAULT_MOTION: MotionStyle = 'default';
 
@@ -37,16 +41,15 @@ export const MOTION_STYLE_INFO: readonly MotionStyleInfo[] = [
   { id: 'push', label: 'Push', description: 'A short slide with a fade' },
   { id: 'zoom', label: 'Zoom', description: 'Tabs, lists and buttons grow in; screens fade' },
   { id: 'flip', label: 'Flip', description: 'Screens flip over' },
-  { id: 'none', label: 'Off', description: 'No animations at all' },
 ];
 
-/** Reads a saved choice, ignoring anything that is missing or not one of the styles (an older or damaged save). */
+/** Reads a saved choice. Anything missing or not one of the styles (a damaged save, or the "Off" of v4.0) is Standard. */
 export function normalizeMotion(raw: unknown): MotionStyle {
   return typeof raw === 'string' && (MOTION_STYLES as readonly string[]).includes(raw) ? (raw as MotionStyle) : DEFAULT_MOTION;
 }
 
 /** What actually plays: nothing at all while the phone's "remove animations" setting is on, whatever was chosen. */
-export function effectiveMotion(style: MotionStyle, phoneReducesMotion: boolean): MotionStyle {
+export function effectiveMotion(style: MotionStyle, phoneReducesMotion: boolean): PlayedMotion {
   return phoneReducesMotion ? 'none' : style;
 }
 
@@ -66,7 +69,7 @@ export type StackAnimation =
   | 'ios_from_right'
   | 'ios_from_left';
 
-const SCREEN: Record<MotionStyle, StackAnimation> = {
+const SCREEN: Record<PlayedMotion, StackAnimation> = {
   default: 'default',
   fade: 'fade',
   slide: 'slide_from_right',
@@ -79,12 +82,12 @@ const SCREEN: Record<MotionStyle, StackAnimation> = {
 };
 
 /** How a screen opens (a chat, a contact's profile, and so on). */
-export function screenAnimation(style: MotionStyle): StackAnimation {
+export function screenAnimation(style: PlayedMotion): StackAnimation {
   return SCREEN[style];
 }
 
 /** How the call screens open: from the bottom as before, unless another style was chosen. */
-export function callScreenAnimation(style: MotionStyle): StackAnimation {
+export function callScreenAnimation(style: PlayedMotion): StackAnimation {
   return style === 'default' ? 'slide_from_bottom' : SCREEN[style];
 }
 
@@ -92,7 +95,7 @@ export function callScreenAnimation(style: MotionStyle): StackAnimation {
 
 export type ModalAnimation = 'none' | 'fade' | 'slide';
 
-const MODAL: Record<Exclude<MotionStyle, 'default'>, ModalAnimation> = {
+const MODAL: Record<Exclude<PlayedMotion, 'default'>, ModalAnimation> = {
   fade: 'fade',
   slide: 'slide',
   slide_up: 'slide',
@@ -104,7 +107,7 @@ const MODAL: Record<Exclude<MotionStyle, 'default'>, ModalAnimation> = {
 };
 
 /** How a pop-up opens. `original` is what that pop-up used before v4.0 and what Standard keeps. */
-export function modalAnimation(style: MotionStyle, original: 'fade' | 'slide'): ModalAnimation {
+export function modalAnimation(style: PlayedMotion, original: 'fade' | 'slide'): ModalAnimation {
   return style === 'default' ? original : MODAL[style];
 }
 
@@ -118,7 +121,7 @@ export interface EntranceSpec {
   fromRotateX: number;
 }
 
-const ENTRANCE: Record<Exclude<MotionStyle, 'none'>, EntranceSpec> = {
+const ENTRANCE: Record<MotionStyle, EntranceSpec> = {
   default: { fromX: 0, fromY: 14, fromScale: 1, fromRotateX: 0 },
   fade: { fromX: 0, fromY: 0, fromScale: 1, fromRotateX: 0 },
   slide: { fromX: 32, fromY: 0, fromScale: 1, fromRotateX: 0 },
@@ -129,8 +132,8 @@ const ENTRANCE: Record<Exclude<MotionStyle, 'none'>, EntranceSpec> = {
   flip: { fromX: 0, fromY: 0, fromScale: 1, fromRotateX: 70 },
 };
 
-/** How something appears; null when it should simply be there (Off). */
-export function entranceSpec(style: MotionStyle): EntranceSpec | null {
+/** How something appears; null when it should simply be there (nothing plays). */
+export function entranceSpec(style: PlayedMotion): EntranceSpec | null {
   return style === 'none' ? null : ENTRANCE[style];
 }
 
@@ -161,7 +164,7 @@ export interface FocusSpec {
   flash: boolean;
 }
 
-export function focusSpec(style: MotionStyle): FocusSpec {
+export function focusSpec(style: PlayedMotion): FocusSpec {
   switch (style) {
     case 'none':
       return { scale: 1, flash: false };
@@ -180,7 +183,7 @@ export function focusSpec(style: MotionStyle): FocusSpec {
 export const FOCUS_FLASH_FROM = 0.55;
 
 /** How small a button gets while pressed. 1 is not at all (it only changes its opacity then). */
-export function pressScale(style: MotionStyle): number {
+export function pressScale(style: PlayedMotion): number {
   switch (style) {
     case 'none':
     case 'fade':
@@ -212,7 +215,7 @@ export interface TabSceneSpec {
 
 const TAB_PLAIN: TabSceneSpec = { translateX: 0, translateY: 0, scale: 1, rotateY: 0 };
 
-const TAB: Record<Exclude<MotionStyle, 'none'>, TabSceneSpec> = {
+const TAB: Record<MotionStyle, TabSceneSpec> = {
   default: TAB_PLAIN, // the cross-fade of v3.x
   fade: TAB_PLAIN,
   slide: { ...TAB_PLAIN, translateX: 64 },
@@ -223,7 +226,7 @@ const TAB: Record<Exclude<MotionStyle, 'none'>, TabSceneSpec> = {
   flip: { ...TAB_PLAIN, rotateY: 55 },
 };
 
-/** The movement of a tab switch; null for Off (the tabs just switch). */
-export function tabSceneSpec(style: MotionStyle): TabSceneSpec | null {
+/** The movement of a tab switch; null when nothing plays (the tabs just switch). */
+export function tabSceneSpec(style: PlayedMotion): TabSceneSpec | null {
   return style === 'none' ? null : TAB[style];
 }

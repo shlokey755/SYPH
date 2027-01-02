@@ -109,7 +109,7 @@ const toReplyPreview = (m: Message): ReplyPreview => ({
   senderId: m.senderId,
   senderUsername: m.senderUsername,
   type: m.type,
-  text: chat.messagePreview(m.type, m.text) || m.text,
+  text: chat.messagePreview(m.type, m.text, m.location) || m.text,
 });
 
 function useAppIsActive() {

@@ -33,6 +33,7 @@ export function sameMessage(a: Message, b: Message): boolean {
     a.deletedFor.length === b.deletedFor.length &&
     a.deletedFor.every((uid, i) => uid === b.deletedFor[i]) &&
     json(a.media) === json(b.media) &&
+    json(a.location) === json(b.location) &&
     json(a.replyTo) === json(b.replyTo) &&
     json(a.reactions) === json(b.reactions)
   );

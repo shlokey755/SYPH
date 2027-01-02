@@ -163,3 +163,15 @@ export function callTiles(input: {
   if (input.isVideo && !input.ended && input.hasLocalStream) local = input.cameraOff ? 'panel' : 'video';
   return { remote, local };
 }
+
+/** A call button's size, its smallest size (Android's smallest touch target), and the spacing of the button row. */
+export const CONTROL_SIZE = 56;
+export const CONTROL_MIN_SIZE = 48;
+export const CONTROL_GAP = 8;
+export const CONTROL_SIDE_PADDING = 16;
+
+/** How big each call button is so that `count` of them fit on one line of a screen `width` points wide. */
+export function controlSize(width: number, count: number): number {
+  const room = width - CONTROL_SIDE_PADDING * 2 - CONTROL_GAP * (count - 1);
+  return Math.max(CONTROL_MIN_SIZE, Math.min(CONTROL_SIZE, Math.floor(room / count)));
+}

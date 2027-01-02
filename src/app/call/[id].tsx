@@ -15,7 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddPeopleSheet } from '../../components/call/AddPeopleSheet';
 import { ControlButton } from '../../components/call/ControlButton';
@@ -28,7 +28,7 @@ import { createGroupConversation } from '../../services/chatService';
 import { getWebRTC } from '../../services/webrtc';
 import { CallType } from '../../types';
 import { routeIcon, routeLabel } from '../../utils/audioRoute';
-import { callTiles, endReasonText, formatCallClock, muteIndicator } from '../../utils/call';
+import { CONTROL_GAP, CONTROL_SIDE_PADDING, callTiles, controlSize, endReasonText, formatCallClock, muteIndicator } from '../../utils/call';
 import { ACTIVE_CALL_ID, CALL_ROUTE } from '../../utils/callBackground';
 import { Candidate, maxAddable, upgradeGroupName } from '../../utils/callUpgrade';
 import { shareButtonLabel, sharingLabel } from '../../utils/phoneShare';
@@ -41,6 +41,10 @@ const CLOSE_DELAY_MS = 1800;
 
 /** How long to wait for the new group chat to be saved before telling the person it did not work. */
 const CREATE_GROUP_TIMEOUT_MS = 10_000;
+
+/** The small picture of yourself, top right. */
+const PIP_WIDTH = 108;
+const PIP_RIGHT = 16;
 
 export default function CallScreen() {
   const params = useLocalSearchParams<{
@@ -128,6 +132,7 @@ function DirectCallView({
   const { currentUser } = useAuth();
   const { phase, call } = session;
   const [adding, setAdding] = useState(false);
+  const { width } = useWindowDimensions();
 
   useKeepAwake();
 
@@ -201,6 +206,12 @@ function DirectCallView({
   const remoteCameraOff = isVideo && !ended && session.remoteCameraOff;
   // Muted icon: over the corner of their video when it is showing, otherwise on their profile panel.
   const mute = muteIndicator({ remoteMuted: session.remoteMuted, ended, remoteTile: tiles.remote });
+  // While they share their screen the header has one more line, so it stays between the back arrow and my own picture.
+  const besideTile = session.remoteSharing && !ended;
+  const canRequestVideo = !isVideo && (session.canSwitchToVideo || session.videoStage === 'asking');
+  const canToggleShare = isVideo && (session.canShare || session.sharing);
+  // Mute, sound and hang up are always there; a video call adds the two camera buttons.
+  const buttonSize = controlSize(width, 3 + (isVideo ? 2 : 0) + (canRequestVideo ? 1 : 0) + (canToggleShare ? 1 : 0));
 
   return (
     <View style={[styles.container, { backgroundColor: themeColors.background }]}>
@@ -227,7 +238,7 @@ function DirectCallView({
         </Pressable>
       )}
 
-      <View style={[styles.top, { paddingTop: insets.top + 32 }]}>
+      <View style={[styles.top, { paddingTop: insets.top + 32 }, besideTile && styles.topBesideTile]}>
         {!(remoteHasVideo && !ended) && (
           <View style={styles.avatarWrap}>
             <Shaped group="avatars" style={[styles.avatar, { backgroundColor: themeColors.cardBackground, borderColor: themeColors.accent }]}>
@@ -246,7 +257,10 @@ function DirectCallView({
             )}
           </View>
         )}
-        <Text style={[styles.name, { color: themeColors.text }, remoteHasVideo && !ended && styles.overVideo]} numberOfLines={1}>
+        <Text
+          style={[styles.name, { color: themeColors.text }, remoteHasVideo && !ended && styles.overVideo, besideTile && styles.nameBesideTile]}
+          numberOfLines={1}
+        >
           {otherName}
         </Text>
         <Text
@@ -389,12 +403,14 @@ function DirectCallView({
         ) : (
           <>
             <ControlButton
+              size={buttonSize}
               icon={session.muted ? 'mic-off' : 'mic'}
               label={session.muted ? 'Unmute' : 'Mute'}
               active={session.muted}
               onPress={session.toggleMute}
             />
             <ControlButton
+              size={buttonSize}
               icon={routeIcon(session.audioRoute)}
               label={`Sound: ${routeLabel(session.audioRoute)}. Tap to switch`}
               active={session.audioRoute !== 'earpiece'}
@@ -403,17 +419,19 @@ function DirectCallView({
             {isVideo && (
               <>
                 <ControlButton
+                  size={buttonSize}
                   icon={session.cameraOff ? 'videocam-off' : 'videocam'}
                   label={session.cameraOff ? 'Turn camera on' : 'Turn camera off'}
                   active={session.cameraOff}
                   onPress={session.toggleCamera}
                 />
-                <ControlButton icon="camera-reverse" label="Switch camera" onPress={session.switchCamera} />
+                <ControlButton size={buttonSize} icon="camera-reverse" label="Switch camera" onPress={session.switchCamera} />
               </>
             )}
             {/* A voice call can become a video call: ask, and the other person decides. */}
-            {!isVideo && (session.canSwitchToVideo || session.videoStage === 'asking') && (
+            {canRequestVideo && (
               <ControlButton
+                size={buttonSize}
                 icon="videocam"
                 label={upgradeButtonLabel(session.videoStage === 'asking')}
                 active={session.videoStage === 'asking'}
@@ -421,8 +439,9 @@ function DirectCallView({
               />
             )}
             {/* Sharing the phone's screen replaces the camera picture until stopped. */}
-            {isVideo && (session.canShare || session.sharing) && (
+            {canToggleShare && (
               <ControlButton
+                size={buttonSize}
                 icon="phone-portrait-outline"
                 label={shareButtonLabel(session.sharing)}
                 active={session.sharing}
@@ -434,7 +453,7 @@ function DirectCallView({
               accessibilityRole="button"
               accessibilityLabel="Hang up"
               onPress={session.hangUp}
-              style={[styles.round, { backgroundColor: themeColors.danger }]}
+              style={[styles.round, { width: buttonSize, height: buttonSize, backgroundColor: themeColors.danger }]}
             >
               <Ionicons name="call" size={26} color="#FFFFFF" style={styles.hangUpIcon} />
             </ShapedPressable>
@@ -449,6 +468,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   minimize: { position: 'absolute', left: 8, width: 48, height: 48, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   top: { alignItems: 'center', gap: 10, paddingHorizontal: 24 },
+  topBesideTile: { paddingLeft: 56, paddingRight: PIP_RIGHT + PIP_WIDTH + 8 },
+  nameBesideTile: { maxWidth: '100%' },
   avatarWrap: { marginBottom: 8 },
   avatar: {
     width: 112,
@@ -485,8 +506,8 @@ const styles = StyleSheet.create({
   overVideo: { color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 6 },
   pip: {
     position: 'absolute',
-    right: 16,
-    width: 108,
+    right: PIP_RIGHT,
+    width: PIP_WIDTH,
     height: 152,
     borderWidth: 1,
     overflow: 'hidden',
@@ -500,11 +521,10 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap', // very narrow screens wrap onto a second row instead of clipping
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
+    gap: CONTROL_GAP,
+    paddingHorizontal: CONTROL_SIDE_PADDING,
   },
-  // Five buttons (mute, speaker, camera, switch camera, hang up) fit a 360dp-wide screen: 5 x 56 + 4 x 10 = 320. With the share
-  // button there are six, and the row wraps onto a second line (see `controls`).
+  // Up to six buttons share one line from 360dp up: they shrink from 56 towards 48 when they have to (utils/call.ts).
   round: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   // The phone glyph points up-right; turned over it reads as "hang up".
   hangUpIcon: { transform: [{ rotate: '135deg' }] },
