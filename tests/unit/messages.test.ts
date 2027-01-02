@@ -33,6 +33,7 @@ describe('sameMessage', () => {
     assert.equal(sameMessage(base, msg('a', { createdAt: ts(2000) })), false);
     assert.equal(sameMessage(base, msg('a', { deletedFor: ['bob'] })), false);
     assert.equal(sameMessage(base, msg('a', { media: { url: 'x' } })), false);
+    assert.equal(sameMessage(base, msg('a', { location: { expiresAt: 5 } })), false);
     assert.equal(sameMessage(base, msg('a', { replyTo: { messageId: 'z' } })), false);
   });
 
