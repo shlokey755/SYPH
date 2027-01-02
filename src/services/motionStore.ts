@@ -10,7 +10,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AccessibilityInfo } from 'react-native';
-import { DEFAULT_MOTION, MotionStyle, effectiveMotion, normalizeMotion } from '../utils/motionSettings';
+import { DEFAULT_MOTION, MotionStyle, PlayedMotion, effectiveMotion, normalizeMotion } from '../utils/motionSettings';
 
 const STORAGE_KEY = 'syph.motion';
 
@@ -19,8 +19,8 @@ export interface MotionState {
   chosen: MotionStyle;
   /** The phone's "remove animations" setting. */
   reduced: boolean;
-  /** What actually plays: Off while the phone removes animations, otherwise what was picked. */
-  style: MotionStyle;
+  /** What actually plays: nothing ('none') while the phone removes animations, otherwise what was picked. */
+  style: PlayedMotion;
 }
 
 const stateOf = (chosen: MotionStyle, reduced: boolean): MotionState => ({

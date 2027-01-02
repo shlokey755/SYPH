@@ -5,12 +5,12 @@
  * the Me tab adds its own movement on top: sliding, rising, zooming or flipping (utils/motionSettings.ts, tabSceneSpec).
  * Standard and Fade are the plain fade. The curve of the fade is in utils/tabFade.ts.
  * It runs on the phone's native animation thread (the navigator asks for it), so a busy screen does not make it stutter.
- * With Off chosen, or the phone's "remove animations" setting on, tabs switch instantly.
+ * With the phone's "remove animations" setting on, tabs switch instantly.
  * Phone only: the browser version has its own layout.
  */
 
 import { Animated, Easing, ViewStyle } from 'react-native';
-import { MOTION_STYLES, MotionStyle, TabSceneSpec, tabSceneSpec } from '../utils/motionSettings';
+import { PLAYED_MOTIONS, PlayedMotion, TabSceneSpec, tabSceneSpec } from '../utils/motionSettings';
 import { TAB_FADE_MS, tabFadeStops } from '../utils/tabFade';
 import { useMotionStyle } from './useMotion';
 
@@ -68,8 +68,8 @@ function optionsFor(spec: TabSceneSpec | null) {
 }
 
 /** One set of options per style, made once, so the navigator is handed the same object until the style changes. */
-const OPTIONS = Object.fromEntries(MOTION_STYLES.map((style) => [style, optionsFor(tabSceneSpec(style))])) as Record<
-  MotionStyle,
+const OPTIONS = Object.fromEntries(PLAYED_MOTIONS.map((style) => [style, optionsFor(tabSceneSpec(style))])) as Record<
+  PlayedMotion,
   ReturnType<typeof optionsFor>
 >;
 

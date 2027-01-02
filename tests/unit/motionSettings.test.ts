@@ -8,6 +8,7 @@ import {
   ENTRANCE_STAGGER_MS,
   MOTION_STYLES,
   MOTION_STYLE_INFO,
+  PLAYED_MOTIONS,
   callScreenAnimation,
   effectiveMotion,
   entranceDelay,
@@ -51,10 +52,10 @@ const exportsOf = (path: string) =>
   [...read(path).matchAll(/^export (?:async )?(?:function|const|interface|type|class) (\w+)/gm)].map((match) => match[1]).sort();
 
 describe('the styles', () => {
-  it('are Standard, Fade, Slide, Slide up, Rise, Push, Zoom, Flip and Off, in that order', () => {
+  it('are Standard, Fade, Slide, Slide up, Rise, Push, Zoom and Flip, in that order', () => {
     assert.deepEqual(
       MOTION_STYLE_INFO.map((info) => info.label),
-      ['Standard', 'Fade', 'Slide', 'Slide up', 'Rise', 'Push', 'Zoom', 'Flip', 'Off']
+      ['Standard', 'Fade', 'Slide', 'Slide up', 'Rise', 'Push', 'Zoom', 'Flip']
     );
   });
 
@@ -62,6 +63,12 @@ describe('the styles', () => {
     assert.deepEqual(MOTION_STYLE_INFO.map((info) => info.id), [...MOTION_STYLES]);
     for (const info of MOTION_STYLE_INFO) assert.ok(info.label.length > 0 && info.description.length > 0);
     assert.equal(new Set(MOTION_STYLE_INFO.map((info) => info.label)).size, MOTION_STYLES.length);
+  });
+
+  it('offer no way to turn animations off, and read a saved Off from v4.0 as Standard', () => {
+    assert.ok(!(MOTION_STYLES as readonly string[]).includes('none'));
+    assert.equal(normalizeMotion('none'), 'default');
+    assert.deepEqual([...PLAYED_MOTIONS], [...MOTION_STYLES, 'none']);
   });
 
   it('start as Standard, which is the first style', () => {
@@ -81,7 +88,7 @@ describe('normalizeMotion', () => {
 });
 
 describe('effectiveMotion', () => {
-  it("is what was chosen, unless the phone's remove-animations setting is on: then it is Off whatever was chosen", () => {
+  it("is what was chosen, unless the phone's remove-animations setting is on: then nothing plays, whatever was chosen", () => {
     for (const style of MOTION_STYLES) {
       assert.equal(effectiveMotion(style, false), style);
       assert.equal(effectiveMotion(style, true), 'none');
@@ -91,25 +98,25 @@ describe('effectiveMotion', () => {
 
 describe('screens', () => {
   it('every style gives a name the phone\'s stack navigator knows', () => {
-    for (const style of MOTION_STYLES) {
+    for (const style of PLAYED_MOTIONS) {
       assert.ok(NATIVE_STACK_ANIMATIONS.includes(screenAnimation(style)), style);
       assert.ok(NATIVE_STACK_ANIMATIONS.includes(callScreenAnimation(style)), style);
     }
   });
 
-  it('Standard is the phone\'s usual push and Off is none', () => {
+  it('Standard is the phone\'s usual push, and nothing playing is none', () => {
     assert.equal(screenAnimation('default'), 'default');
     assert.equal(screenAnimation('none'), 'none');
   });
 
-  it('the styles are told apart: seven different movements for the nine styles', () => {
+  it('the styles are told apart: seven different movements for the eight styles', () => {
     const names = new Set(MOTION_STYLES.map(screenAnimation));
     assert.ok(names.size >= 7, [...names].join(','));
   });
 
   it('the call screens still rise from the bottom in Standard, and follow any other style', () => {
     assert.equal(callScreenAnimation('default'), 'slide_from_bottom');
-    for (const style of MOTION_STYLES.filter((s) => s !== 'default')) assert.equal(callScreenAnimation(style), screenAnimation(style));
+    for (const style of PLAYED_MOTIONS.filter((s) => s !== 'default')) assert.equal(callScreenAnimation(style), screenAnimation(style));
   });
 });
 
@@ -119,29 +126,29 @@ describe('pop-ups and sheets', () => {
     assert.equal(modalAnimation('default', 'slide'), 'slide');
   });
 
-  it('are none for Off, and otherwise one of the two the phone has', () => {
+  it('are none when nothing plays, and otherwise one of the two the phone has', () => {
     for (const original of ['fade', 'slide'] as const) {
       assert.equal(modalAnimation('none', original), 'none');
-      for (const style of MOTION_STYLES.filter((s) => s !== 'default' && s !== 'none')) {
+      for (const style of MOTION_STYLES.filter((s) => s !== 'default')) {
         assert.ok(['fade', 'slide'].includes(modalAnimation(style, original)), style);
       }
     }
   });
 
   it('do not depend on the original unless the style is Standard', () => {
-    for (const style of MOTION_STYLES.filter((s) => s !== 'default')) {
+    for (const style of PLAYED_MOTIONS.filter((s) => s !== 'default')) {
       assert.equal(modalAnimation(style, 'fade'), modalAnimation(style, 'slide'));
     }
   });
 });
 
 describe('things appearing', () => {
-  it('Off shows them at once', () => {
+  it('nothing playing shows them at once', () => {
     assert.equal(entranceSpec('none'), null);
   });
 
-  it('every other style moves them: a start that differs from the end', () => {
-    for (const style of MOTION_STYLES.filter((s) => s !== 'none' && s !== 'fade')) {
+  it('every style but Fade moves them: a start that differs from the end', () => {
+    for (const style of MOTION_STYLES.filter((s) => s !== 'fade')) {
       const spec = entranceSpec(style)!;
       assert.ok(spec.fromX !== 0 || spec.fromY !== 0 || spec.fromScale !== 1 || spec.fromRotateX !== 0, style);
     }
@@ -157,7 +164,7 @@ describe('things appearing', () => {
   });
 
   it('start close enough that nothing flies across the screen', () => {
-    for (const style of MOTION_STYLES.filter((s) => s !== 'none')) {
+    for (const style of MOTION_STYLES) {
       const spec = entranceSpec(style)!;
       assert.ok(Math.abs(spec.fromX) <= 64 && Math.abs(spec.fromY) <= 64, style);
       assert.ok(spec.fromScale >= 0.8 && spec.fromScale <= 1, style);
@@ -181,7 +188,7 @@ describe('things appearing', () => {
 });
 
 describe('text boxes and buttons', () => {
-  it('Off leaves a tapped text box and a pressed button alone', () => {
+  it('nothing playing leaves a tapped text box and a pressed button alone', () => {
     assert.deepEqual(focusSpec('none'), { scale: 1, flash: false });
     assert.equal(pressScale('none'), 1);
   });
@@ -192,7 +199,7 @@ describe('text boxes and buttons', () => {
   });
 
   it('the other styles grow a tapped text box a little and shrink a pressed button a little', () => {
-    for (const style of MOTION_STYLES.filter((s) => s !== 'none' && s !== 'fade')) {
+    for (const style of MOTION_STYLES.filter((s) => s !== 'fade')) {
       const { scale, flash } = focusSpec(style);
       assert.ok(scale > 1 && scale <= 1.05 && !flash, style);
       assert.ok(pressScale(style) < 1 && pressScale(style) >= 0.9, style);
@@ -203,7 +210,7 @@ describe('text boxes and buttons', () => {
 });
 
 describe('switching tabs', () => {
-  it('Off just switches', () => {
+  it('nothing playing just switches', () => {
     assert.equal(tabSceneSpec('none'), null);
   });
 
@@ -223,7 +230,7 @@ describe('switching tabs', () => {
   });
 
   it('never moves a tab far enough, or turns it far enough, to look broken', () => {
-    for (const style of MOTION_STYLES.filter((s) => s !== 'none')) {
+    for (const style of MOTION_STYLES) {
       const spec = tabSceneSpec(style)!;
       assert.ok(spec.translateX <= 80 && spec.translateY <= 60, style);
       assert.ok(spec.scale >= 0.85 && spec.scale <= 1, style);
@@ -419,7 +426,8 @@ describe('the Animations section of the Me tab', () => {
     assert.ok(me.indexOf('<EdgesSection />') < me.indexOf('<MotionSection />'));
   });
 
-  it('lists every style (Off included) from the one list, and saves the pick', () => {
+  it('lists every style from the one list, with no Off, and saves the pick', () => {
+    assert.doesNotMatch(section, /\bOff\b/);
     assert.match(section, /MOTION_STYLE_INFO\.map/);
     assert.match(section, /setStyle\(id\)/);
     assert.match(section, /const \{ chosen, reduced, setStyle \} = useMotion\(\)/);
