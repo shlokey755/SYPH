@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  CONTROL_GAP,
+  CONTROL_MIN_SIZE,
+  CONTROL_SIDE_PADDING,
+  CONTROL_SIZE,
+  controlSize,
   RING_TIMEOUT_MS,
   STALE_RING_MS,
   allowedNextStatuses,
@@ -172,5 +177,22 @@ describe('missed calls', () => {
     // unknown (offline, no access) is never reported
     assert.equal(isUnansweredEnd(null), false);
     assert.equal(isUnansweredEnd(undefined), false);
+  });
+});
+
+describe('controlSize', () => {
+  const row = (width: number, count: number) => count * controlSize(width, count) + (count - 1) * CONTROL_GAP + CONTROL_SIDE_PADDING * 2;
+
+  it('fits five or six buttons on one line from 360 up', () => {
+    for (const width of [360, 384, 393, 412, 430]) {
+      for (const count of [5, 6]) assert.ok(row(width, count) <= width, `${count} at ${width}`);
+    }
+  });
+
+  it('keeps the full size when there is room, and never goes below the smallest touch target', () => {
+    assert.equal(controlSize(412, 6), CONTROL_SIZE);
+    assert.equal(controlSize(360, 5), CONTROL_SIZE);
+    assert.equal(controlSize(360, 6), CONTROL_MIN_SIZE);
+    assert.equal(controlSize(280, 6), CONTROL_MIN_SIZE);
   });
 });

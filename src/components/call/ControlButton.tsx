@@ -14,9 +14,11 @@ interface Props {
   label: string;
   active?: boolean;
   onPress: () => void;
+  /** Width and height, when many buttons share a narrow screen (utils/call.ts, controlSize). */
+  size?: number;
 }
 
-export function ControlButton({ icon, label, active, onPress }: Props) {
+export function ControlButton({ icon, label, active, onPress, size }: Props) {
   const { themeColors } = useTheme();
   return (
     <ShapedPressable
@@ -27,6 +29,7 @@ export function ControlButton({ icon, label, active, onPress }: Props) {
       onPress={onPress}
       style={[
         styles.round,
+        size ? { width: size, height: size } : null,
         { backgroundColor: active ? themeColors.accent : themeColors.cardBackground, borderColor: themeColors.border },
       ]}
     >
@@ -36,6 +39,5 @@ export function ControlButton({ icon, label, active, onPress }: Props) {
 }
 
 const styles = StyleSheet.create({
-  // Five buttons (mute, speaker, camera, switch camera, hang up) must fit a 360dp-wide screen: 5 x 56 + 4 x 10 = 320.
   round: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
 });

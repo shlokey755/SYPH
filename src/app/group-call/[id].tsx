@@ -16,7 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LayoutChangeEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ControlButton } from '../../components/call/ControlButton';
 import { shareButtonLabel } from '../../utils/phoneShare';
@@ -28,7 +28,7 @@ import { useConversations } from '../../hooks/useConversations';
 import { getActiveCall, GroupSession, releaseCall, startCall, useActiveCall, useGroupSession } from '../../services/activeCallStore';
 import { CallType } from '../../types';
 import { routeIcon, routeLabel } from '../../utils/audioRoute';
-import { formatCallClock } from '../../utils/call';
+import { CONTROL_GAP, CONTROL_SIDE_PADDING, controlSize, formatCallClock } from '../../utils/call';
 import { ACTIVE_CALL_ID, CALL_ROUTE } from '../../utils/callBackground';
 import { groupEndReasonText, participantCountLabel, tileMode, tileSize } from '../../utils/groupCall';
 
@@ -121,6 +121,7 @@ function GroupCallView({
   const conversation = getConversation(conversationId);
   const { phase } = session;
   const isVideo = session.callType === 'video';
+  const { width: windowWidth } = useWindowDimensions();
 
   useKeepAwake();
 
@@ -151,6 +152,9 @@ function GroupCallView({
 
   const title = conversation?.groupName || 'Group call';
   const ended = phase === 'ended';
+  const canToggleShare = isVideo && (session.canShare || session.sharing);
+  // Mute, sound and leave are always there; a video call adds the two camera buttons.
+  const buttonSize = controlSize(windowWidth, 3 + (isVideo ? 2 : 0) + (canToggleShare ? 1 : 0));
 
   return (
     <View style={[styles.container, { backgroundColor: themeColors.background }]}>
@@ -224,12 +228,14 @@ function GroupCallView({
         ) : (
           <>
             <ControlButton
+              size={buttonSize}
               icon={session.muted ? 'mic-off' : 'mic'}
               label={session.muted ? 'Unmute' : 'Mute'}
               active={session.muted}
               onPress={session.toggleMute}
             />
             <ControlButton
+              size={buttonSize}
               icon={routeIcon(session.audioRoute)}
               label={`Sound: ${routeLabel(session.audioRoute)}. Tap to switch`}
               active={session.audioRoute !== 'earpiece'}
@@ -238,17 +244,19 @@ function GroupCallView({
             {isVideo && (
               <>
                 <ControlButton
+                  size={buttonSize}
                   icon={session.cameraOff ? 'videocam-off' : 'videocam'}
                   label={session.cameraOff ? 'Turn camera on' : 'Turn camera off'}
                   active={session.cameraOff}
                   onPress={session.toggleCamera}
                 />
-                <ControlButton icon="camera-reverse" label="Switch camera" onPress={session.switchCamera} />
+                <ControlButton size={buttonSize} icon="camera-reverse" label="Switch camera" onPress={session.switchCamera} />
               </>
             )}
             {/* Sharing the phone's screen replaces the camera picture for everyone until stopped. */}
-            {isVideo && (session.canShare || session.sharing) && (
+            {canToggleShare && (
               <ControlButton
+                size={buttonSize}
                 icon="phone-portrait-outline"
                 label={shareButtonLabel(session.sharing)}
                 active={session.sharing}
@@ -260,7 +268,7 @@ function GroupCallView({
               accessibilityRole="button"
               accessibilityLabel="Leave call"
               onPress={session.hangUp}
-              style={[styles.round, { backgroundColor: themeColors.danger }]}
+              style={[styles.round, { width: buttonSize, height: buttonSize, backgroundColor: themeColors.danger }]}
             >
               <Ionicons name="call" size={26} color="#FFFFFF" style={styles.hangUpIcon} />
             </ShapedPressable>
@@ -284,8 +292,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap', // very narrow screens wrap onto a second row instead of clipping
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
+    gap: CONTROL_GAP,
+    paddingHorizontal: CONTROL_SIDE_PADDING,
     paddingTop: 12,
   },
   round: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
